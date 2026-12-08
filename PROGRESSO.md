@@ -58,7 +58,7 @@ Fases 1–4 aprovadas. Não há fase 5 especificada; ideias que ficaram fora est
 ## Pendências
 1. Perfis: não há "apagar perfil" na v1 (de propósito, para não perder saves). Avisar se quiser.
 2. Catálogo de rádios: o radio-browser tem um servidor só (`de1`) e deu HTTP 503 na validação; no teste do Willian no celular respondeu (nenhum erro no log). Se cair de novo, as favoritas continuam tocando; ver `journalctl --user -u portal-v2 | grep rádio`.
-3. Backup do banco de antes da fase 4: `~/Portal_v2/data/portal.sqlite3.antes-fase4` (fase aceita: pode ser apagado quando o Willian quiser).
+3. ~~Backup do banco de antes da fase 4~~: apagado a pedido do Willian em 2026-12-08.
 4. **Endereço com nome em vez de IP:porta** (ideia do Willian, 2026-12-08, **em aberto: ele vai pensar**). Nada foi mexido.
    - Roteador: TP-Link **Archer AX53 v1**, firmware 1.11.0 (2026-01-05), em 192.168.0.1. Lendo os arquivos públicos da interface (sem login): **não tem DNS local** (cadastro nome → IP). Só DNS da internet e DoT/DoH. Normalmente esse modelo deixa escolher o DNS que o DHCP entrega e reservar IP, mas isso não foi conferido neste firmware.
    - O DNS troca só o IP; para tirar o `:8000` é preciso a porta 80 (livre na Nyx). Jeito sugerido: redirecionar 80 → 8000 no firewall (sudo, script com volta, como o `trocar_porta.sh`).
