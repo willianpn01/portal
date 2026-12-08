@@ -53,6 +53,45 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX download_job_status ON download_job(status);
     """,
+    # 2 — jogos: biblioteca, dados por perfil, save states e SRAM
+    """
+    CREATE TABLE rom (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        path TEXT NOT NULL UNIQUE,            -- relativo a roms_dir
+        platform TEXT NOT NULL,
+        title TEXT NOT NULL,
+        size INTEGER NOT NULL DEFAULT 0,
+        cover TEXT,                           -- nome do arquivo em covers/<platform>/
+        missing INTEGER NOT NULL DEFAULT 0,   -- não apagamos ROM sumida (mantém saves)
+        added_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX rom_platform ON rom(platform);
+    CREATE TABLE rom_profile (
+        profile_id INTEGER NOT NULL REFERENCES profile(id) ON DELETE CASCADE,
+        rom_id INTEGER NOT NULL REFERENCES rom(id) ON DELETE CASCADE,
+        favorite INTEGER NOT NULL DEFAULT 0,
+        play_count INTEGER NOT NULL DEFAULT 0,
+        last_played TEXT,
+        PRIMARY KEY (profile_id, rom_id)
+    );
+    CREATE TABLE save_state (
+        profile_id INTEGER NOT NULL REFERENCES profile(id) ON DELETE CASCADE,
+        rom_id INTEGER NOT NULL REFERENCES rom(id) ON DELETE CASCADE,
+        slot INTEGER NOT NULL CHECK (slot BETWEEN 1 AND 9),
+        size INTEGER NOT NULL,
+        has_screenshot INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (profile_id, rom_id, slot)
+    );
+    CREATE TABLE sram (
+        profile_id INTEGER NOT NULL REFERENCES profile(id) ON DELETE CASCADE,
+        rom_id INTEGER NOT NULL REFERENCES rom(id) ON DELETE CASCADE,
+        size INTEGER NOT NULL,
+        sha256 TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (profile_id, rom_id)
+    );
+    """,
 ]
 
 

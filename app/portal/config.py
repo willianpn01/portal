@@ -22,16 +22,26 @@ class Settings:
     covers_dir: Path
     data_dir: Path
     frontend_dist: Path
+    emulatorjs_dir: Path
     yt_dlp: str
     ffmpeg: str
     default_subfolder: str
     min_free_gb: float
     concurrency: int
     pip_update_cmd: list[str]
+    scan_on_start: bool = True
 
     @property
     def db_path(self) -> Path:
         return self.data_dir / "portal.sqlite3"
+
+    @property
+    def saves_dir(self) -> Path:
+        return self.data_dir / "saves"
+
+    @property
+    def thumbs_dir(self) -> Path:
+        return self.data_dir / "thumbs"
 
     @property
     def internal_dir(self) -> Path:
@@ -75,6 +85,7 @@ def load_settings(path: Path | None = None) -> Settings:
         covers_dir=p("covers", "data/covers"),
         data_dir=p("data_dir", "data"),
         frontend_dist=p("frontend_dist", "web/dist"),
+        emulatorjs_dir=p("emulatorjs", "data/emulatorjs/4.2.3"),
         yt_dlp=_resolve_tool(tools.get("yt_dlp", ""), "yt-dlp"),
         ffmpeg=_resolve_tool(tools.get("ffmpeg", ""), "ffmpeg"),
         default_subfolder=dl.get("default_subfolder", "Downloads"),

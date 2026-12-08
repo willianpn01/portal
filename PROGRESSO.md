@@ -1,6 +1,6 @@
 # PROGRESSO — Portal Frieren v2
 
-Atualizado: 2026-12-08 (sessão 1). Leia isto primeiro; os detalhes da produção e dos saves estão em `investigation_portal_v2.md`.
+Atualizado: 2026-12-08 (sessão 1: fases 1 e 2). Leia isto primeiro; os detalhes da produção e dos saves estão em `investigation_portal_v2.md`.
 
 ## Estado
 
@@ -12,7 +12,7 @@ Atualizado: 2026-12-08 (sessão 1). Leia isto primeiro; os detalhes da produçã
 | Migração 3: v2 instalada em `/home/aya/Portal_v2` | ✅ porta **8070**, serviço de usuário `portal-v2` (o antigo continua na 8000, intocado) |
 | Migração 4: troca para a 8000 | ⏸ só quando o Willian pedir |
 | **Fase 1: Arquivos + Downloads** | ✅ entregue, **aguardando teste manual no celular** |
-| Fase 2: Jogos + saves | ⏳ não iniciada; depende das decisões abaixo |
+| **Fase 2: Jogos + saves** | ✅ entregue, **aguardando teste manual no celular** |
 | Fase 3: conversor (cortar, extrair áudio, converter imagem) e extras | ⏳ |
 
 Acesso: http://192.168.0.223:8070 (no primeiro acesso, criar o perfil — use **will**, que é o nome que a migração dos saves vai procurar).
@@ -46,17 +46,36 @@ Acesso: http://192.168.0.223:8070 (no primeiro acesso, criar o perfil — use **
 - Sem ORM e sem `python-multipart`: o upload manda o arquivo cru no corpo do PUT (sem cópia extra).
 - EmulatorJS: manter **4.2.3** (ainda é a estável; só existe 4.3.0-pre), hospedado localmente.
 
-## Pendências / decisões do Willian
-1. **SRAM (saves internos)** — ver §3 da investigação. Todos os jogos gravavam no mesmo `game.srm` no IndexedDB de cada navegador. Escolher:
-   - **A**: uma página HTML estática na pasta `frontend/dist` do portal antigo, que lê o IndexedDB e envia para a v2 (funciona no celular; é uma mudança mínima na pasta do antigo);
-   - **B**: um script colado no console do navegador (sem tocar no antigo; não serve para celular).
-   E dizer **em quais aparelhos/navegadores** jogou e qual foi o último jogo salvo em cada um.
-2. Teste manual da fase 1 no celular (critério de aceite).
-3. Perfis: não há "apagar perfil" na v1 (de propósito, para não perder saves). Avisar se quiser.
+## Decisões do Willian (2026-12-08, início da fase 2)
+- **Saves antigos não serão migrados**: nem os 53 save states nem a SRAM do IndexedDB. Nada do legado é apagado (`/home/aya/Portal`, `/home/aya/Portal_Frieren_legacy`, `Portal_legacy_local`).
+- **Saves novos** (states e SRAM) ficam no servidor, por perfil e por ROM.
+- **YouTube: nenhuma requisição real** daqui em diante (houve antibot). Testes de download só com respostas simuladas; o Willian testa o YouTube depois.
 
-## Próxima sessão (fase 2: Jogos e saves)
-1. Baixar o `4.2.3.7z` oficial e instalar só os cores usados (snes9x, genesis_plus_gx/segaMD, gambatte, mgba, fceumm) em `data/emulatorjs/` (fora do git), servido pela v2.
-2. Biblioteca: varrer `/mnt/sdd1/Roms` (sem apagar nada se a pasta estiver vazia ou desmontada), capas por nome em `/mnt/sdd1/Covers`, busca, plataforma, favoritos e recentes por perfil.
-3. Emulador numa página própria em tela cheia, com controles na tela; `EJS_gameName` = id estável da ROM; SRAM e save states no servidor por perfil.
-4. Migrar os 53 save states (`media/savestates/<rom_id>/slot_N` do legado → perfil "will", ROM casada pelo caminho) e **testar o carregamento de alguns no 4.2.3 local**.
-5. Exportação da SRAM conforme a decisão do item 1.
+## Pendências
+1. Teste manual das fases 1 e 2 no celular (critério de aceite). Para os jogos: abrir, jogar, salvar no jogo (SRAM), sair, voltar e conferir; salvar e carregar um state.
+2. Perfis: não há "apagar perfil" na v1 (de propósito, para não perder saves). Avisar se quiser.
+
+## O que a fase 2 tem (Jogos)
+
+**Biblioteca** (`/api/games`, aba Jogos):
+- Varre `/mnt/sdd1/Roms` na subida do serviço e pelo botão 🔄. Plataforma pela extensão: SNES `.smc .sfc .fig .swc`; Mega Drive `.md .gen .smd .bin`; NES `.nes`; GB `.gb`; GBC `.gbc`; GBA `.gba`. Na Nyx: **1206 jogos** (232 SNES, 973 MD, 1 GB), 1189 com capa.
+- **Nunca apaga ROM**: a que sumiu fica marcada como ausente (os saves continuam); com a pasta ausente ou sem nenhuma ROM (disco desmontado), a varredura não muda nada.
+- Capas de `/mnt/sdd1/Covers/<plataforma>/<nome>.png` → miniaturas WebP de 320px geradas com ffmpeg (sob demanda e em segundo plano com prioridade baixa, depois da varredura) em `data/thumbs/`.
+- Busca (ignora acento), filtro por plataforma, Todos / Favoritos / Recentes (por perfil), rolagem infinita.
+
+**Emulador** (`/play/<id>`, página própria fora do React: `app/portal/static/play.js`):
+- EmulatorJS **4.2.3** local em `data/emulatorjs/4.2.3` (12 MB: só os cores snes9x, genesis_plus_gx, gambatte, mgba, fceumm, variantes wasm e legacy). Instalado por `deploy/install_emulatorjs.sh` a partir do release oficial com SHA-256 fixo; o `deploy.sh` envia a pasta. Nenhum pedido à internet (o 4.2.3 só consulta versão quando roda em localhost).
+- Tela cheia, controles na tela do próprio EmulatorJS (aparecem em aparelho de toque), interface em pt-BR, botão “◂ Portal” com Salvar estado / Carregar estado / Tela cheia / Sair.
+- Os botões nativos de state do EmulatorJS abrem os mesmos slots do servidor.
+
+**Saves no servidor, por perfil e por ROM** (`data/saves/<perfil>/<rom>/`):
+- States: slots 1–9 com screenshot. Regravar pede confirmação; apagar guarda a versão anterior como `.deleted`.
+- SRAM: ao iniciar, a SRAM do servidor é gravada no FS do emulador, recarregada e o jogo reinicia. A cada 15 s, ao trocar de aba e ao sair, o core grava a SRAM e ela sobe se mudou. A versão anterior fica em `sram.srm.bak`.
+- O arquivo dentro do emulador chama `p<perfil>-r<rom>.<ext>` → a cópia local no navegador também fica separada por perfil e jogo (o bug do `game.srm` único não se repete). Se o servidor não tiver SRAM e o navegador tiver uma cópia desse perfil/jogo (upload que falhou), ela sobe.
+
+**Verificações**: 27 testes pytest. Chrome headless com o EmulatorJS de verdade (2 ROMs copiadas temporariamente e apagadas depois): a SRAM do servidor chegou ao core byte a byte; a SRAM alterada no core subiu ao servidor; state salvo com screenshot e carregado; botão nativo abre os slots; controles na tela num Pixel emulado (Mega Drive); na Nyx, jogo iniciado pelo IP da LAN sem nenhum pedido externo (perfil inexistente, nada foi gravado).
+
+**Achados no EmulatorJS 4.2.3** (documentados em `investigation_portal_v2.md` §8): o evento `saveState` chega sem screenshot (bug do 4.2.3) e o emulador faz `HEAD` na URL da ROM para reaproveitar o cache do navegador.
+
+## Fase 3 (próxima, só com pedido)
+Conversor: cortar trecho de vídeo, extrair áudio (ffmpeg), converter imagem. Extras a combinar.

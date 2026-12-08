@@ -33,6 +33,7 @@ Base complementar: `investigation_portal_revisao.md` (revisão de 2026-11-12 do 
 ### Save states
 - **53 save states, todos do usuário `will` (id 2)**, 17 ROMs (SNES e Mega Drive). Nenhum do `admin`.
 - Layout real no disco: **`media/savestates/<rom_id>/slot_N/{state.bin,screenshot.png}`** — *sem* o nível `<user>`. O commit `059e97b` passou a gravar em `<user_id>/<rom>/…` apenas para saves novos; nenhum save foi gravado depois do deploy, então todos continuam no layout antigo. O caminho absoluto fica em `rom_library_savestate.state_path`.
+- **Não serão migrados** (decisão de 2026-12-08). Registro de como seria:
 - Mapeamento para a v2: `state_path` → arquivo; `rom.file_path` (caminho absoluto da ROM em `/mnt/sdd1/Roms/...`) → ROM na v2 (casamento pelo caminho relativo à pasta de ROMs); `user_id 2` → perfil "will".
 - Formato do estado: bytes de `EJS_emulator.gameManager.getState()` do EmulatorJS 4.2.3 (via CDN). A v2 usa a mesma versão (§4), então os estados não precisam de conversão. Teste de carregamento real fica no checklist da fase Jogos.
 
@@ -50,7 +51,9 @@ Consequências:
 - Os dados estão presos à origem: a v2 em outra porta **não consegue ler** esse IndexedDB.
 - Não há como saber pelo arquivo de qual jogo ele é (o tamanho ajuda: SNES 2/8/32 KB, Mega Drive 8/16/64 KB etc.), então quem exporta precisa dizer qual foi o último jogo salvo.
 
-Proposta de exportação (aguarda decisão — ver PROGRESSO.md):
+**Decisão do Willian (2026-12-08): a SRAM antiga não será exportada e os save states antigos não serão migrados.** Nada do legado é apagado. As propostas abaixo ficam só como registro.
+
+Propostas de exportação (descartadas):
 - **A. Página de exportação na origem antiga**: um HTML estático colocado em `frontend/dist/` da produção (não altera código Django, mas é uma mudança na pasta do antigo) que lê `/data/saves` do IndexedDB, mostra tamanho/data e envia para a v2 (`POST http://192.168.0.223:8070/api/sram/import`, com CORS liberado só para a origem antiga) ou baixa o `.srm`.
 - **B. Trecho para o console/favorito** (sem tocar no antigo): o usuário abre `http://192.168.0.223:8000`, cola o script no console (ou usa um favorito), escolhe a ROM e o arquivo é enviado. Inviável no celular.
 - Precisa ser feito **em cada navegador/aparelho** onde se jogou.
@@ -69,3 +72,18 @@ Na v2: `EJS_gameName` = id estável da ROM e a SRAM é guardada no servidor por 
 ## 6. Passos de migração executados
 1. `/home/aya/Portal` copiado para `/home/aya/Portal_Frieren_legacy` (1,6G) com `cp -a`; o banco foi substituído por um `sqlite3 .backup` consistente (integrity ok, 53 states, 1202 ROMs). `media/` idêntico (`diff -rq`).
 2. Branch `legacy` criada no GitHub apontando para `059e97b` (o mesmo commit em produção).
+
+## 7. Fase 2 — ROMs e capas na Nyx (2026-12-08)
+- `/mnt/sdd1/Roms`: SNES na raiz (169 `.smc`, 59 `.sfc`, 3 `.fig`, 1 `.swc`), Mega Drive em `Sega/` (963 `.bin`, 9 `.md`, 1 `.gen`), 1 `.gb`. Sem links simbólicos.
+- `/mnt/sdd1/Covers/<plataforma>/<nome da ROM sem extensão>.png` (`snes`, `megadrive`, `gb`): 1188 PNG, mediana 520 KB, máx. 2,6 MB → a v2 gera miniaturas WebP com ffmpeg (sem dependência nova).
+- Regra de testes: **nenhuma requisição real ao YouTube** (decisão de 2026-12-08); só respostas simuladas.
+
+## 8. EmulatorJS 4.2.3 — detalhes usados na v2 (fonte `data/src/emulator.js` e `GameManager.js`)
+- Release oficial `4.2.3.7z`, SHA-256 `07d451bc06fa3ad04ab30d9b94eb63ac34ad0babee52d60357b002bde8f3850b`. Só `loader.js`, `emulator.min.*`, `compression/`, `localization/` e os cores usados são instalados (12 MB).
+- Eventos: `ready`, `start`, `saveState`, `loadState`, `saveSave`, `loadSave`, `saveSaveFiles`, `exit`. Se houver handler para `saveState`/`loadState`, o comportamento padrão (baixar arquivo / gravar no navegador) é pulado.
+- **Bug**: `takeScreenshot()` devolve `{blob, format}`, mas o botão de state desestrutura `{screenshot}` → o evento `saveState` chega com `screenshot` indefinido. A v2 chama `takeScreenshot` ela mesma.
+- `gameManager.saveSaveFiles()` grava a SRAM no FS e emite `saveSaveFiles` com os bytes. Carregar SRAM: gravar o arquivo em `getSaveFilePath()` e chamar `loadSaveFiles()` (a v2 também chama `restart()`). Caminho real: `/data/saves/<core>/<nome-do-arquivo>.srm` (ex.: `Snes9x/p1-r1.srm`).
+- O nome do arquivo vem do fim da URL da ROM (`getBaseFileName`), por isso a URL termina em `p<perfil>-r<rom>.<ext>`.
+- O carregamento faz `HEAD` na URL da ROM (compara `content-length` com o cache `EmulatorJS-roms` do IndexedDB) → a rota aceita HEAD.
+- `checkForUpdates()` (pedido a `cdn.emulatorjs.org`) só roda em `localhost`/`127.0.0.1` ou com debug.
+- Controles na tela aparecem sozinhos quando o aparelho tem toque (`EJS_emulator.touch`).

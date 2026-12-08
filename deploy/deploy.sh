@@ -7,9 +7,13 @@ DEST=${DEST:-Portal_v2}
 cd "$(dirname "$0")/.."
 
 (cd web && npm ci --silent && npm run build)
+# EmulatorJS 4.2.3 (subconjunto, fora do git): instala na Atena uma vez e envia.
+[ -f data/emulatorjs/4.2.3/loader.js ] || deploy/install_emulatorjs.sh data/emulatorjs/4.2.3
 ssh "$HOST" "mkdir -p $DEST/app $DEST/web/dist $DEST/data ~/.config/systemd/user"
 rsync -a --delete --exclude .venv --exclude __pycache__ --exclude .pytest_cache --exclude tests app/ "$HOST:$DEST/app/"
 rsync -a --delete web/dist/ "$HOST:$DEST/web/dist/"
+ssh "$HOST" "mkdir -p $DEST/data/emulatorjs"
+rsync -a --delete data/emulatorjs/4.2.3/ "$HOST:$DEST/data/emulatorjs/4.2.3/"
 rsync -a deploy/portal-v2.service "$HOST:.config/systemd/user/portal-v2.service"
 ssh "$HOST" bash -s <<REMOTE
 set -euo pipefail

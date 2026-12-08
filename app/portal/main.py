@@ -4,10 +4,12 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import anyio
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
-from . import downloads, files, profiles
+from . import downloads, files, games, profiles
 from .config import Settings, get_settings
 from .db import Database
 
@@ -20,8 +22,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         s.files_root.mkdir(parents=True, exist_ok=True)
         s.trash_dir.mkdir(parents=True, exist_ok=True)
         s.tmp_dir.mkdir(parents=True, exist_ok=True)
+        games.stop_background.clear()
         app.state.downloads.start()
+        # Varredura da biblioteca em segundo plano (não atrasa a subida).
+        async def initial_scan():
+            try:
+                r = await anyio.to_thread.run_sync(games.scan_library, s, app.state.db)
+                print(f"[jogos] varredura inicial: {r}", flush=True)
+                n = await anyio.to_thread.run_sync(games.warm_thumbnails, s, app.state.db)
+                print(f"[jogos] miniaturas geradas: {n}", flush=True)
+            except Exception as e:  # noqa: BLE001 — só registra
+                print(f"[jogos] varredura inicial falhou: {e!r}", flush=True)
+        import asyncio
+        scan_task = asyncio.create_task(initial_scan()) if s.scan_on_start else None
         yield
+        games.stop_background.set()
+        if scan_task:
+            scan_task.cancel()
         await app.state.downloads.stop()
 
     app = FastAPI(title="Portal Frieren v2", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -29,8 +46,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.db = Database(s.db_path)
     app.state.downloads = downloads.DownloadManager(s, app.state.db)
 
-    for r in (profiles.router, files.router, downloads.router, downloads.share_router):
+    for r in (profiles.router, files.router, downloads.router, downloads.share_router, games.router, games.play_router):
         app.include_router(r)
+
+    app.mount("/play-static", StaticFiles(directory=Path(__file__).parent / "static"), name="play-static")
+    app.mount("/emulatorjs", StaticFiles(directory=s.emulatorjs_dir, check_dir=False), name="emulatorjs")
 
     @app.get("/api/health")
     def health():
