@@ -73,3 +73,7 @@ export const fmtDate = (ts) => new Date(ts * 1000).toLocaleDateString('pt-BR', {
 
 export const dirname = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '')
 export const basename = (p) => p.slice(p.lastIndexOf('/') + 1)
+
+const VIDEO = /\.(mp4|mkv|webm|mov|avi|m4v|ts|flv|wmv|mpg|mpeg|3gp)$/i
+const AUDIO = /\.(mp3|m4a|flac|wav|ogg|opus|aac|wma)$/i
+export const kindOf = (p) => (VIDEO.test(p) ? 'video' : AUDIO.test(p) ? 'audio' : 'other')

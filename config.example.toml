@@ -19,3 +19,15 @@ ffmpeg = ""    # vazio = ffmpeg do PATH
 default_subfolder = "Downloads"
 min_free_gb = 5      # recusa downloads com menos espaço livre que isso
 concurrency = 1
+
+# ── Fase 4 (opcional: sem estas seções valem os padrões) ──
+# [[weather.cities]]            # padrão: Três Corações, Cambuquira e Campanha (MG)
+# name = "Três Corações"
+# lat = -21.69556
+# lon = -45.25361
+#
+# [news]
+# refresh_minutes = 30
+#
+# [radio]
+# country = "BR"

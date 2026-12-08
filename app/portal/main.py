@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import downloads, files, games, imagetools, profiles
+from . import downloads, files, games, home, imagetools, news, profiles, radio, system, weather
 from .config import Settings, get_settings
 from .db import Database
 
@@ -46,10 +46,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             except Exception as e:  # noqa: BLE001 — só registra
                 print(f"[jogos] varredura inicial falhou: {e!r}", flush=True)
         scan_task = asyncio.create_task(initial_scan()) if s.scan_on_start else None
+        news_task = asyncio.create_task(news.background_loop(s, app.state.db)) if s.background_jobs else None
+
+        async def warm_ytdlp():  # a versão do yt-dlp (cartão Nyx) roda um processo: guarda já na subida
+            import time
+            try:
+                app.state.ytdlp_cache = (time.time(), await downloads.ytdlp_info(s))
+            except Exception as e:  # noqa: BLE001
+                print(f"[sistema] versão do yt-dlp: {e!r}", flush=True)
+        warm_task = asyncio.create_task(warm_ytdlp()) if s.background_jobs else None
         yield
         games.stop_background.set()
-        if scan_task:
-            scan_task.cancel()
+        if warm_task:  # não cancelar com o subprocesso do yt-dlp aberto: espera ele terminar
+            try:
+                await asyncio.wait_for(warm_task, 10)
+            except (asyncio.TimeoutError, Exception):  # noqa: BLE001
+                pass
+        for t in (scan_task, news_task):
+            if t:
+                t.cancel()
         await app.state.downloads.stop()
 
     app = FastAPI(title="Portal Frieren v2", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -57,7 +72,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.db = Database(s.db_path)
     app.state.downloads = downloads.DownloadManager(s, app.state.db)
 
-    for r in (profiles.router, files.router, downloads.router, downloads.share_router, games.router, games.play_router, imagetools.router):
+    for r in (profiles.router, files.router, downloads.router, downloads.share_router, games.router, games.play_router, imagetools.router,
+              home.router, system.router, weather.router, news.router, radio.router):
         app.include_router(r)
 
     app.mount("/play-static", StaticFiles(directory=Path(__file__).parent / "static"), name="play-static")

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>g1 &gt; Todas as notícias</title>
+  <link>https://g1.globo.com/</link>
+  <item>
+    <title><![CDATA[Chuva forte atinge o Sul de Minas]]></title>
+    <link>https://g1.globo.com/mg/sul-de-minas/noticia/chuva.ghtml</link>
+    <guid isPermaLink="true">https://g1.globo.com/mg/sul-de-minas/noticia/chuva.ghtml</guid>
+    <description><![CDATA[<img src="https://s2.glbimg.com/foto.jpg" /><br />   A Defesa Civil emitiu <b>alerta</b> &amp; pede atenção. <script>alert(1)</script>]]></description>
+    <pubDate>Tue, 08 Dec 2026 13:00:00 -0000</pubDate>
+  </item>
+  <item>
+    <title>Sem link</title>
+    <description>ignorado</description>
+  </item>
+  <item>
+    <title>Link perigoso</title>
+    <link>javascript:alert(1)</link>
+  </item>
+  <item>
+    <title>Notícia sem data</title>
+    <link>https://g1.globo.com/sem-data.ghtml</link>
+  </item>
+</channel>
+</rss>

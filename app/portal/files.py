@@ -6,7 +6,9 @@ e o cliente repete a chamada com `overwrite=true` depois de confirmar.
 """
 from __future__ import annotations
 
+import hashlib
 import mimetypes
+import subprocess
 import os
 import shutil
 import stat
@@ -525,3 +527,50 @@ def recent_media(limit: int = Query(20, le=100), pid: int = Depends(deps.require
         except PathError:
             pass
     return out
+
+
+# ── miniatura de vídeo/áudio (cartão Continuar do Início) ────────────────────
+
+def media_thumb(s: Settings, src: Path) -> Path | None:
+    """Um quadro do vídeo (ou a capa embutida do áudio) em WebP de 320px, guardado em data/thumbs/media."""
+    st = src.stat()
+    key = hashlib.sha1(f"{src}|{st.st_mtime_ns}|{st.st_size}".encode()).hexdigest()
+    dst = s.thumbs_dir / "media" / f"{key}.webp"
+    fail = dst.with_suffix(".fail")
+    if dst.exists():
+        return dst
+    if fail.exists():
+        return None  # já tentou e não tem imagem (áudio sem capa, arquivo estranho)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_name(f".{key}.tmp.webp")
+    is_video = kind_of(src.name) == "video"
+    # Vídeo: quadro aos 20 s (pula vinhetas); se o vídeo for curto, o 1º quadro.
+    for seek in (["-ss", "20"] if is_video else []), []:
+        r = subprocess.run(
+            [s.ffmpeg, "-loglevel", "error", "-y", *seek, "-i", str(src), "-an", "-frames:v", "1",
+             "-vf", "scale=320:-2", "-c:v", "libwebp", "-quality", "75", str(tmp)],
+            capture_output=True, timeout=60,
+        )
+        # Com -ss além do fim o ffmpeg sai com 0 e grava só o cabeçalho (8 bytes): conferir o conteúdo.
+        if r.returncode == 0 and tmp.exists() and tmp.stat().st_size > 64 and tmp.read_bytes()[8:15] == b"WEBPVP8":
+            os.replace(tmp, dst)
+            return dst
+        tmp.unlink(missing_ok=True)
+        if not is_video:
+            break
+    fail.touch()
+    return None
+
+
+@router.get("/thumb")
+async def thumb(path: str, c: Ctx = Depends()):
+    p = c.path(path)
+    if not p.is_file() or kind_of(p.name) not in ("video", "audio"):
+        bad("Só vídeo ou áudio.")
+    try:
+        out = await anyio.to_thread.run_sync(media_thumb, c.s, p)
+    except (OSError, subprocess.SubprocessError):
+        out = None
+    if not out:
+        raise HTTPException(404, "Sem miniatura.")
+    return FileResponse(out, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})

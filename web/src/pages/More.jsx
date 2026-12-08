@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api'
+import Icon from '../components/Icon'
 import { useToast } from '../components/ui'
 import { ProfileList } from './ProfileGate'
 
@@ -25,7 +27,13 @@ export default function MorePage({ profile, onChoose }) {
 
   return (
     <div className="page">
-      <header className="topbar"><h1 className="grow">Mais</h1></header>
+      <header className="page-head"><div><h1>Mais</h1><p>Outras áreas do Portal</p></div></header>
+
+      <nav className="panel plain more-nav" aria-label="Outras áreas">
+        {[['/clima', 'cloud-sun', 'Clima'], ['/noticias', 'news', 'Notícias'], ['/radio', 'radio', 'Rádio'], ['/arquivos/lixeira', 'trash', 'Lixeira']].map(([to, ic, label]) => (
+          <Link key={to} className="list-row" to={to}><Icon name={ic} /><span>{label}</span><Icon name="right" /></Link>
+        ))}
+      </nav>
 
       <section className="card">
         <h2>Perfil</h2>

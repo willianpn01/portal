@@ -92,6 +92,65 @@ MIGRATIONS: list[str] = [
         PRIMARY KEY (profile_id, rom_id)
     );
     """,
+    # 3 — fase 4: Início por perfil, clima, notícias, rádio
+    """
+    CREATE TABLE profile_pref (
+        profile_id INTEGER NOT NULL REFERENCES profile(id) ON DELETE CASCADE,
+        key TEXT NOT NULL,
+        value TEXT NOT NULL,              -- JSON
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (profile_id, key)
+    );
+    CREATE TABLE weather_cache (
+        city TEXT PRIMARY KEY,
+        data TEXT NOT NULL,               -- JSON já normalizado
+        fetched_at REAL NOT NULL,         -- epoch da última busca boa
+        last_error TEXT,
+        last_try REAL
+    );
+    CREATE TABLE news_feed (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        url TEXT NOT NULL UNIQUE,
+        label TEXT NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1,
+        position INTEGER NOT NULL DEFAULT 0,
+        last_error TEXT,
+        last_ok REAL,
+        last_try REAL
+    );
+    CREATE TABLE news_item (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        feed_id INTEGER NOT NULL REFERENCES news_feed(id) ON DELETE CASCADE,
+        link TEXT NOT NULL,
+        title TEXT NOT NULL,
+        summary TEXT NOT NULL DEFAULT '',
+        image TEXT,
+        published REAL NOT NULL,          -- epoch (data do feed ou da 1ª vez visto)
+        seen_at REAL NOT NULL,
+        UNIQUE (feed_id, link)
+    );
+    CREATE INDEX news_item_published ON news_item(published DESC);
+    CREATE TABLE radio_favorite (
+        profile_id INTEGER NOT NULL REFERENCES profile(id) ON DELETE CASCADE,
+        uuid TEXT NOT NULL,
+        name TEXT NOT NULL,
+        url TEXT NOT NULL,
+        icon TEXT,
+        codec TEXT,
+        bitrate INTEGER,
+        hls INTEGER NOT NULL DEFAULT 0,
+        country TEXT,
+        tags TEXT,
+        position INTEGER NOT NULL DEFAULT 0,
+        added_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (profile_id, uuid)
+    );
+    INSERT INTO news_feed(url, label, position) VALUES
+        ('https://news.ycombinator.com/rss', 'Hacker News', 0),
+        ('https://techcrunch.com/feed/', 'TechCrunch', 1),
+        ('https://g1.globo.com/rss/g1/', 'G1', 2),
+        ('https://feeds.bbci.co.uk/portuguese/rss.xml', 'BBC Brasil', 3);
+    """,
 ]
 
 

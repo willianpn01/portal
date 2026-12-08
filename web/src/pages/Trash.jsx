@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, fmtSize } from '../api'
+import Icon from '../components/Icon'
 import { useDialog, useToast } from '../components/ui'
 
 export default function TrashPage() {
@@ -34,7 +35,7 @@ export default function TrashPage() {
   return (
     <div className="page">
       <header className="topbar">
-        <Link className="icon-btn" to="/arquivos" aria-label="Voltar">←</Link>
+        <Link className="icon-btn" to="/arquivos" aria-label="Voltar"><Icon name="back" /></Link>
         <h1 className="grow">Lixeira</h1>
         {items?.length > 0 && <button className="btn danger small" onClick={() => purge([], true)}>Esvaziar</button>}
       </header>
@@ -42,13 +43,13 @@ export default function TrashPage() {
         {items?.length === 0 && <li className="muted pad">A lixeira está vazia.</li>}
         {items?.map((it) => (
           <li key={it.id} className="item">
-            <span className="item-icon">{it.is_dir ? '📁' : '📄'}</span>
+            <span className="item-icon"><Icon name={it.is_dir ? 'folder' : 'file'} /></span>
             <span className="item-main">
               <span className="item-name">{it.original_path}</span>
               <span className="item-meta">{fmtSize(it.size)} · apagado em {new Date(it.deleted_at + 'Z').toLocaleString('pt-BR')}</span>
             </span>
             <button className="btn small" onClick={() => restore(it)}>Restaurar</button>
-            <button className="icon-btn" aria-label="Apagar de vez" onClick={() => purge([it.id])}>✕</button>
+            <button className="icon-btn" aria-label="Apagar de vez" onClick={() => purge([it.id])}><Icon name="x" /></button>
           </li>
         ))}
       </ul>

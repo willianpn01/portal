@@ -1,6 +1,6 @@
 # Fase 4 — Início (dashboard), Clima, Notícias e Rádio
 
-Especificação, 2026-12-08. **Status: proposta, aguardando aprovação do Willian.** Nada desta fase foi implementado.
+Especificação, 2026-12-08. **Status: implementada e publicada na Nyx em 2026-12-08 (4a→4d de uma vez); aguardando o teste do Willian no celular.** Decisões na §11; o que mudou em relação a este texto está na §13.
 Origem: o pedido inicial da reescrita deixou para depois da v1 “Dashboard, Clima, Notícias, Rádio”. As fases 1–3 estão aprovadas e a v2 está em produção na porta 8000.
 
 As decisões que dependem do Willian estão na **§11**. O resto segue as regras do `CLAUDE.md`: mesmo processo, SQLite, sem dependência nova sem perguntar, celular primeiro, nada é apagado.
@@ -123,18 +123,35 @@ Atualização: “Agora” a cada minuto; Downloads a cada 2 s, só enquanto hou
 4. Tocar uma rádio, trocar de aba e bloquear a tela, e a rádio segue tocando.
 5. Pausar pela tela de bloqueio.
 
-## 11. Decisões abertas (Willian)
-1. **Clima**: Open-Meteo, sem chave (recomendado), ou OpenWeather com a chave atual?
-2. **Local**: só Três Corações, ou mais de uma cidade (com troca na página)?
-3. **Feeds iniciais**: manter Hacker News, TechCrunch, G1 Geral e BBC Brasil? Tirar ou incluir algum?
-4. **Imagens das notícias**: mostrar (o celular baixa do site de cada notícia) ou só texto?
-5. **Rádio Rubi**: a Nyx já roda a Rádio Rubi. Incluir como estação fixa no topo da Rádio? Se sim, qual é a URL do stream?
-6. **Início como página inicial**: ok trocar o `/` de Arquivos para Início?
-7. **Personalização**: ordem fixa dos cartões (proposta) ou permitir esconder e reordenar por perfil?
-8. **Entrega**: tudo de uma vez (4a→4d) ou parar para teste no celular depois de cada parte?
+## 11. Decisões do Willian (2026-12-08)
+1. **Clima**: Open-Meteo, sem chave. ✅
+2. **Local**: Três Corações, Cambuquira e Campanha (MG), com troca na página Clima (a cidade escolhida fica no navegador). ✅
+3. **Feeds iniciais**: os 4 do antigo (Hacker News, TechCrunch, G1, BBC Brasil). ✅
+4. **Imagens das notícias**: mostrar. ✅
+5. **Rádio Rubi**: não incluir. ✅
+6. **Início como página inicial**: `/` abre o Início. ✅
+7. **Cartões**: cada perfil pode esconder e reordenar. ✅
+8. **Entrega**: tudo de uma vez. ✅
+
+Proposta de interface: mock em `mock-portal/` (fora do git). Decisões tomadas sobre ele, perguntadas antes de implementar:
+- Visual do mock **no portal todo** (paleta verde-musgo, títulos serifados, ícones SVG, barra lateral no desktop, Frieren ao fundo convertida para WebP de 110 KB em vez do PNG de 2,2 MB).
+- Início **mesclado**: faixa de destaque do mock com saudação, data, hora, clima e manchetes; clima também no topo; cartão Nyx no Início (com alerta de disco), escondível como os outros.
+- **Miniatura de vídeo** no Continuar, gerada com ffmpeg.
+- Toque numa notícia abre um **diálogo com resumo e “Abrir no site”**.
 
 ## 12. Fora desta fase
 - Resumo de notícias com IA, alertas e notificações push, PWA/instalação, gravação de rádio.
 - Legendas com Whisper (continua só ideia).
 - Cortar vídeo e extrair áudio (ficaram fora da fase 3).
 - Apagar perfil.
+
+## 13. O que foi feito (2026-12-08)
+- **4a Início** ✅ cartões: Destaque (saudação, data, hora, clima, 5 manchetes com no máximo 2 por fonte), Atalhos (Arquivos, Colar link, Jogos), Continuar (até 3 vídeos/áudios com miniatura e progresso + 3 últimos jogos com capa), Downloads (ao vivo a cada 2 s só com download ativo; “Colar link” manda para a fila com as opções da aba Downloads), Rádio, Nyx (a cada 10 s com a página visível). Cada cartão falha sozinho. “Personalizar o Início”: esconder/mostrar, subir/descer, padrão (por perfil, no servidor: `GET/PUT/DELETE /api/home/layout`).
+- **Sistema** ✅ `GET /api/system` como no §5, com uma diferença: o tamanho da **lixeira vem do banco** (cada item já grava o tamanho ao ir para a lixeira), sem percorrer a pasta. Discos no mesmo dispositivo aparecem juntos (“Arquivos e ROMs”).
+- **4b Clima** ✅ `GET /api/weather?city=`, `GET /api/weather/cities`; cache 30 min no SQLite; com cache vencido entrega o antigo na hora e atualiza em segundo plano; depois de uma falha espera 5 min para tentar de novo. Página com agora, 24 h e 7 dias; ícones SVG próprios (códigos WMO).
+- **4c Notícias** ✅ `xml.etree`, recusa DOCTYPE/ENTITY, 2 MB, 10 s, texto puro; atualização em segundo plano a cada 30 min e pelo botão (uma por vez); 50 por feed, 30 dias. Página com abas, cartões com imagem, diálogo, gerenciar feeds (adicionar testando na hora, ativar/desativar, reordenar, remover com confirmação).
+- **4d Rádio** ✅ radio-browser com servidores pelo DNS, cache 10 min, esconde `lastcheckok=0`, busca por nome/gênero (país BR) e mais ouvidas; favoritas por perfil com os dados copiados; `<audio>` único, mini-player em todas as abas, Media Session, volume guardado, reconexão 3× (2/4/6 s), aviso para HLS sem suporte; vídeo do portal pausa a rádio; o emulador (página separada) para a rádio.
+- **Extras do mock**: barra lateral no desktop, barra do topo com local, clima e perfil (troca de perfil por ali), miniatura de vídeo `GET /api/files/thumb`, jogos recentes `GET /api/games/recent`.
+- Não feito: “puxar para atualizar” (o portal bloqueia o overscroll do navegador desde a fase 1); o Início atualiza ao abrir, ao voltar para a aba e nos intervalos acima.
+- Testes: 65 pytest (27 novos, rede bloqueada por padrão no `conftest`), roteiro de interface no Chrome headless num celular emulado e validação mínima na Nyx (ver `investigation_portal_v2.md` §11).
+

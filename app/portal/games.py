@@ -189,6 +189,21 @@ def list_games(pid: int | None = Depends(deps.profile_id), db: Database = Depend
     return rows
 
 
+@router.get("/recent")
+def recent_games(limit: int = 3, pid: int = Depends(deps.require_profile), db: Database = Depends(deps.db)):
+    """Últimos jogos do perfil (cartão Continuar do Início)."""
+    rows = db.all(
+        """SELECT r.id, r.title, r.platform, r.cover IS NOT NULL AS has_cover, rp.last_played, rp.play_count
+           FROM rom_profile rp JOIN rom r ON r.id = rp.rom_id
+           WHERE rp.profile_id=? AND rp.last_played IS NOT NULL AND r.missing=0
+           ORDER BY rp.last_played DESC LIMIT ?""",
+        pid, max(1, min(limit, 20)),
+    )
+    for r in rows:
+        r["has_cover"] = bool(r["has_cover"])
+    return rows
+
+
 @router.get("/platforms")
 def platforms(db: Database = Depends(deps.db)):
     counts = {r["platform"]: r["n"] for r in db.all("SELECT platform, COUNT(*) AS n FROM rom WHERE missing=0 GROUP BY platform")}

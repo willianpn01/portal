@@ -1,6 +1,6 @@
 # PROGRESSO — Portal Frieren v2
 
-Atualizado: 2026-12-08 (sessão 1: fases 1, 2 e 3, troca para a 8000). Próxima fase especificada em `ESPEC_FASE4_DASHBOARD.md` (aguarda aprovação). Leia isto primeiro; os detalhes da produção e dos saves estão em `investigation_portal_v2.md`.
+Atualizado: 2026-12-08 (sessão 1: fases 1, 2 e 3, troca para a 8000; sessão 2: fase 4 publicada, aguardando o teste no celular). Leia isto primeiro; os detalhes da produção e dos saves estão em `investigation_portal_v2.md`.
 
 ## Estado
 
@@ -14,8 +14,9 @@ Atualizado: 2026-12-08 (sessão 1: fases 1, 2 e 3, troca para a 8000). Próxima 
 | **Fase 1: Arquivos + Downloads** | ✅ aprovada pelo Willian no celular (2026-12-08) |
 | **Fase 2: Jogos + saves** | ✅ aprovada pelo Willian no celular (2026-12-08) |
 | **Fase 3: converter imagem** | ✅ aprovada pelo Willian no celular (2026-12-08) |
+| **Fase 4: Início, Clima, Notícias, Rádio + visual novo** | 🟡 publicada na Nyx (2026-12-08), **aguardando o teste do Willian no celular** (§10 da `ESPEC_FASE4_DASHBOARD.md`) |
 
-Acesso: **http://192.168.0.223:8000**. Perfis sem senha, criados no primeiro acesso. Testes: 38 pytest (`cd app && uv run pytest -q`).
+Acesso: **http://192.168.0.223:8000** (abre no Início). Perfis sem senha, criados no primeiro acesso. Testes: 65 pytest (`cd app && uv run pytest -q`).
 
 ## O que a fase 1 tem
 
@@ -51,11 +52,28 @@ Acesso: **http://192.168.0.223:8000**. Perfis sem senha, criados no primeiro ace
 - **Saves novos** (states e SRAM) ficam no servidor, por perfil e por ROM.
 - **YouTube: nenhuma requisição real** daqui em diante (houve antibot). Testes de download só com respostas simuladas; o Willian testa o YouTube depois.
 
-## Próxima fase
-Especificação da fase 4 (Início/Dashboard, Clima, Notícias, Rádio) em **`ESPEC_FASE4_DASHBOARD.md`**. Não começar antes de o Willian aprovar e responder as decisões abertas de lá.
+## Próximo passo
+Teste do Willian no celular (critério de aceite da fase 4, `ESPEC_FASE4_DASHBOARD.md` §10). Não há fase 5 especificada; ideias que ficaram fora estão na §12 da especificação.
 
 ## Pendências
 1. Perfis: não há "apagar perfil" na v1 (de propósito, para não perder saves). Avisar se quiser.
+2. **Catálogo de rádios fora do ar na validação**: o radio-browser hoje tem um servidor só (`de1`), e ele respondeu HTTP 503 ao único pedido de validação. Ao abrir a aba Rádio, o portal tenta de novo. O formato da resposta real ainda não foi conferido; se a busca falhar no teste do celular, olhar `journalctl --user -u portal-v2 | grep rádio`.
+3. Backup do banco de antes da fase 4: `~/Portal_v2/data/portal.sqlite3.antes-fase4` (pode ser apagado depois do aceite).
+
+## O que a fase 4 tem (Início, Clima, Notícias, Rádio)
+Decisões do Willian e o que foi feito: `ESPEC_FASE4_DASHBOARD.md` §11 e §13. Achados da Nyx: `investigation_portal_v2.md` §11.
+
+- **Visual novo no portal todo** (a partir do `mock-portal/`, que ficou fora do git): paleta verde-musgo, títulos em Georgia, ícones SVG próprios (`web/src/components/Icon.jsx`), barra lateral no desktop, Frieren ao fundo (`web/src/assets/frieren.webp`, 110 KB). Navegação inferior: **Início · Arquivos · Downloads · Jogos · Mais**; Clima, Notícias, Rádio e Lixeira ficam em Mais (e na barra lateral).
+- **Início** (`/`): destaque com saudação, hora, clima e manchetes; atalhos; Continuar (vídeos com miniatura + jogos recentes); Downloads com “Colar link”; Rádio; Nyx (disco de Arquivos com alerta ≥ 90%/≥ 95%, lixeira, RAM, CPU, carga, uptime, yt-dlp velho). Cada perfil esconde e reordena os cartões (“Personalizar o Início”).
+- **Clima** (`/clima`): Open-Meteo sem chave, Três Corações / Cambuquira / Campanha (lista no `config.toml` em `[[weather.cities]]`, padrão no código).
+- **Notícias** (`/noticias`): RSS/Atom só com a stdlib, 4 feeds do antigo, atualização em segundo plano a cada 30 min, imagens, diálogo com “Abrir no site”, gerenciar feeds.
+- **Rádio** (`/radio`): radio-browser, favoritas por perfil, mini-player que continua entre abas, controle na tela de bloqueio (Media Session), reconexão automática.
+- **Rede**: tudo que sai para a internet passa por `app/portal/net.py` (urllib, `User-Agent: PortalFrieren/2`, timeout e limite de tamanho). Nos testes, `conftest.py` bloqueia `net.fetch` por padrão.
+- **Teste de interface sem internet**: `PORTAL_CONFIG=<config> uv run python -m tests.offline_server` sobe o portal com as respostas gravadas de `app/tests/fixtures` (com `OFFLINE_SLOW_WEATHER=1`, o clima “cai”). No Chrome de teste, bloquear o DNS externo (`--host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE 192.168.0.223"`), porque as imagens das notícias e os streams vêm de fora.
+
+**Verificações**: 65 pytest (clima com cache, API fora mostrando o último dado bom, formato inesperado; feeds RSS/Atom/RDF, feed quebrado, `<!ENTITY>`, timeout, > 2 MB, limpeza de 30 dias, laço em segundo plano; rádio com troca de servidor, API fora, filtros, favoritas por perfil; `/proc` simulado; layout por perfil; miniatura de vídeo). Chrome headless num celular emulado, com toques reais (CDP) e nenhum acesso externo: rádio tocando, troca de 2 abas e continua tocando, Media Session preenchida, pausa pelo mini-player; estação fora do ar → reconecta 3× e avisa; favoritar; Continuar abre o vídeo no ponto salvo e pausa a rádio; Colar link entra na fila; personalizar (esconder Rádio, subir Nyx) persiste após recarregar; diálogo da notícia com link; feed inválido mostra o erro; clima e `/api/system` falhando não derrubam os outros cartões. Na Nyx (perfil inexistente 999): Início completo em 0,32 s.
+
+Problemas achados e corrigidos nos testes: miniatura de vídeo curto saía vazia (ffmpeg grava 8 bytes com `-ss` além do fim); link quebrando linha no aviso do cartão Rádio; “Arquivos e ROMs e Sistema”; grade de jogos vazia aparecendo como faixa; diálogo de notícia centralizado; resumo “Comments” do Hacker News; G1 ocupando todas as manchetes do Início; 1º `/api/system` após reiniciar em 1,3 s; aviso de subprocesso nos testes ao desligar o app.
 
 ## Troca para a porta 8000
 Pedida e **feita** em 2026-12-08 (v2 em `http://192.168.0.223:8000`). O sudo da Nyx pede senha, então a parte do sistema é o Willian quem roda.

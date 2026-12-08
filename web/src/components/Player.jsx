@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, basename, fmtTime, rawUrl } from '../api'
+import Icon from './Icon'
+import { useRadio } from './Radio'
 
 // Player de vídeo/áudio em tela cheia que lembra a posição (por perfil).
 export default function Player({ item, onClose }) {
@@ -7,6 +9,10 @@ export default function Player({ item, onClose }) {
   const lastSaved = useRef(0)
   const [resumed, setResumed] = useState(null)
   const isVideo = item.kind === 'video'
+  const radio = useRadio()
+
+  // Vídeo/áudio do portal tem som próprio: pausa a rádio ao abrir.
+  useEffect(() => { if (radio?.playing) radio.pause() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = (keepalive = false) => {
     const el = ref.current
@@ -43,12 +49,12 @@ export default function Player({ item, onClose }) {
   return (
     <div className="player">
       <div className="player-bar">
-        <button className="icon-btn" onClick={onClose} aria-label="Fechar">✕</button>
+        <button className="icon-btn" onClick={onClose} aria-label="Fechar"><Icon name="x" /></button>
         <span className="player-title">{basename(item.path)}</span>
-        <a className="icon-btn" href={rawUrl(item.path, true)} aria-label="Baixar">⬇</a>
+        <a className="icon-btn" href={rawUrl(item.path, true)} aria-label="Baixar"><Icon name="download" /></a>
       </div>
       <div className={`player-stage ${isVideo ? '' : 'audio'}`}>
-        {!isVideo && <div className="audio-art">🎵</div>}
+        {!isVideo && <div className="audio-art"><Icon name="music" /></div>}
         {isVideo ? (
           <video ref={ref} src={rawUrl(item.path)} controls playsInline preload="metadata"
             onLoadedMetadata={onLoaded} onTimeUpdate={onTime} onPause={() => save()} />

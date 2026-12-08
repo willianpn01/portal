@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import Icon from './Icon'
 
 // ── Toast ────────────────────────────────────────────────────────────────────
 const ToastCtx = createContext(() => {})
@@ -42,7 +43,7 @@ export function Sheet({ title, onClose, children }) {
 export function SheetButton({ icon, children, danger, ...rest }) {
   return (
     <button className={`sheet-btn ${danger ? 'danger' : ''}`} {...rest}>
-      <span aria-hidden>{icon}</span>{children}
+      <Icon name={icon} />{children}
     </button>
   )
 }

@@ -140,7 +140,7 @@ export default function ImageTool({ item, onClose, onSaved }) {
       {info && (
         <div className="tool-panel">
           <div className="tool-tabs" role="tablist">
-            {[['crop', '✂️ Recortar'], ['size', '📐 Tamanho'], ['format', '🎨 Formato']].map(([k, l]) => (
+            {[['crop', 'Recortar'], ['size', 'Tamanho'], ['format', 'Formato']].map(([k, l]) => (
               <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
             ))}
           </div>
@@ -234,7 +234,7 @@ function SaveSheet({ defaultName, ext, dir, onSave, onClose }) {
           </div>
         </label>
         <button type="button" className="field folder-field" onClick={() => setPicking(true)}>
-          <span>Salvar em</span><span className="ellipsis">📁 {dest || 'Portal (raiz)'}</span>
+          <span>Salvar em</span><span className="ellipsis">{dest || 'Portal (raiz)'}</span>
         </button>
         <p className="muted small">O original não é alterado.</p>
         <button className="btn primary big">Salvar</button>

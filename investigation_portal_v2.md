@@ -103,3 +103,22 @@ Na v2 (como ficou implementado, §8): o nome do arquivo no emulador vem do fim d
 - Risco achado: `/mnt/sdd1` é ntfs-3g com `nofail` (`/etc/fstab`) e serviços de usuário não podem depender de `mnt-sdd1.mount`. A v2 fazia `files_root.mkdir(parents=True)` na subida → se o disco atrasasse, criaria `/mnt/sdd1/Portal` no disco do sistema e rodaria sem o disco real. Corrigido: espera 120 s pela pasta, senão falha (uvicorn sai com 3) e o systemd tenta de novo a cada 10 s sem limite. Teste: `test_nao_cria_pasta_de_arquivos_sem_disco`.
 - Resultado (2026-12-08): troca feita pelo Willian com `trocar_porta.sh trocar`. Conferido: `ss` mostra `python` na 8000, `config.toml` com `port = 8000`, `frieren`/`frieren-huey` `inactive`+`disabled`, 8070 sem nada; `/`, `/arquivos`, `/jogos`, APIs de perfis/arquivos/jogos/downloads, EmulatorJS e `play.js` respondem 200 na 8000; varredura de jogos na subida: 1206 ROMs, 0 faltando.
 - Reinício da Nyx (boot 2026-12-08 15:58): `/mnt/sdd1` montado aos 9,1 s, `portal-v2` iniciado aos 12,3 s, Uvicorn na 8000 aos 14,9 s, varredura (1206 ROMs, 0 faltando) aos 15,9 s; disco já estava lá, sem espera nem reinício. `frieren`/`frieren-huey` continuaram parados.
+
+## 11. Fase 4 — Início, clima, notícias e rádio (2026-12-08)
+Validação mínima na Nyx (§10 da especificação): um pedido real por serviço, feito pelo próprio serviço depois do deploy.
+- **Open-Meteo** (`/v1/forecast`, sem chave): respondeu em ~0,7 s; formato conferiu com o normalizador (`current` com `time` em 15 min, `hourly` 24 h a partir da hora cheia, `daily` 7 dias, `sunrise`/`sunset` em hora local com `timezone=America/Sao_Paulo`). Três Corações às 17:15: 26,1 °C, “Quase limpo”, máx. 27,2, mín. 17,0, chuva 61%.
+- **Feeds** (stdlib, sem feedparser), todos lidos sem erro:
+
+  | Feed | Itens | Com imagem | Observação |
+  |---|---|---|---|
+  | G1 (`/rss/g1/`) | 50 | 47 | imagem vem como `<img>` dentro da `description`; publica ~50 notícias por hora |
+  | BBC Brasil | 30 | 30 | `media:thumbnail` (240 px) |
+  | Hacker News | 30 | 0 | `description` é só o link “Comments” → a v2 descarta esse resumo |
+  | TechCrunch | 20 | 0 | sem imagem no feed |
+
+  Todas as datas foram lidas (nenhum item caiu na hora da busca). Como o G1 sozinho ocupa as 5 manchetes mais novas, o Início pede `mix=2` (no máximo 2 por fonte).
+- **radio-browser.info**: o DNS `all.api.radio-browser.info` devolveu **só um servidor** (IPv4 91.98.4.78 e um IPv6, ambos com nome reverso `de1`; `de2` aponta para o mesmo IP; `fi1`/`nl1`/`at1` não existem mais). Esse servidor respondeu **HTTP 503** ao único pedido de validação. Não é defeito da v2: não há outro servidor para onde trocar. O erro não fica em cache, então a página Rádio tenta de novo quando é aberta; as favoritas tocam sem o catálogo. Formato da API **ainda não conferido com resposta real** (os testes usam o formato da documentação).
+- **Tempo do Início na Nyx** (cache quente, Chrome num celular emulado na LAN): clima + notícias + Nyx prontos em **0,32 s**. `/api/weather` e `/api/news` ~6 ms. O 1º `/api/system` depois de reiniciar levava 1,3 s (processo do yt-dlp para ler a versão); agora a versão é lida em segundo plano na subida (0,29 s, sendo 0,2 s a 1ª medição de CPU), depois 7 ms.
+- **Sistema**: 24 núcleos, 30 GB de RAM; `/mnt/sdd1` (Arquivos e ROMs, mesmo disco) com **96,3% usado, 35 GB livres → alerta vermelho** no cartão Nyx; disco do sistema 67,6%.
+- **Banco**: backup antes da migração 3 em `~/Portal_v2/data/portal.sqlite3.antes-fase4` (`integrity_check` ok, `user_version` 2, 1 perfil).
+- Achados de teste: o ffmpeg com `-ss` além do fim do vídeo sai com código 0 e grava um WebP de 8 bytes (só cabeçalho) → a miniatura confere `WEBPVP8` no conteúdo. No Chrome, `--host-resolver-rules="MAP * ~NOTFOUND"` bloqueia também IP literal (o da Nyx precisa de `EXCLUDE`). `pkill -f` com o nome do módulo no mesmo comando mata o próprio shell → parar o servidor de teste pelo PID da porta.

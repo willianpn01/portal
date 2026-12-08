@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Blog Atom</title>
+  <entry>
+    <title type="html">Post &lt;em&gt;um&lt;/em&gt;</title>
+    <link rel="alternate" href="https://blog.example/um"/>
+    <link rel="enclosure" href="https://blog.example/um.mp3"/>
+    <updated>2026-12-07T10:00:00Z</updated>
+    <summary type="html">&lt;p&gt;Primeiro post&lt;/p&gt;</summary>
+  </entry>
+</feed>

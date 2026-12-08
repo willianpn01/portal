@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api'
+import Icon from '../components/Icon'
 import { useToast } from '../components/ui'
 
-const VIEWS = [['all', 'Todos'], ['fav', '⭐ Favoritos'], ['recent', '🕘 Recentes']]
+const VIEWS = [['all', 'Todos'], ['fav', 'Favoritos'], ['recent', 'Recentes']]
 const SHORT = { snes: 'SNES', megadrive: 'Mega Drive', nes: 'NES', gb: 'GB', gbc: 'GBC', gba: 'GBA' }
 const PAGE = 60
 const PREFS = 'portal.games.prefs'
@@ -77,7 +78,7 @@ export default function GamesPage() {
     <div className="page">
       <header className="topbar">
         <input className="grow search" type="search" placeholder="Buscar jogo" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="icon-btn" onClick={rescan} disabled={scanning} aria-label="Atualizar biblioteca">{scanning ? '⏳' : '🔄'}</button>
+        <button className="icon-btn" onClick={rescan} disabled={scanning} aria-label="Atualizar biblioteca"><Icon name="refresh" className={scanning ? 'spin' : ''} /></button>
       </header>
 
       <div className="chips">
@@ -98,8 +99,8 @@ export default function GamesPage() {
 
       {games && list.length === 0 && (
         <p className="muted pad center">
-          {games.length === 0 ? 'Biblioteca vazia. Toque em 🔄 para procurar as ROMs.'
-            : prefs.view === 'fav' ? 'Nenhum favorito ainda. Toque na ☆ de um jogo.'
+          {games.length === 0 ? 'Biblioteca vazia. Toque em atualizar (↻) para procurar as ROMs.'
+            : prefs.view === 'fav' ? 'Nenhum favorito ainda. Toque na estrela de um jogo.'
               : prefs.view === 'recent' ? 'Nenhum jogo jogado ainda com este perfil.' : 'Nada encontrado.'}
         </p>
       )}
@@ -114,7 +115,7 @@ export default function GamesPage() {
                 : <span className="game-nocover">{g.title.slice(0, 1)}</span>}
               <span className="game-plat">{SHORT[g.platform]}</span>
               <button className={`game-fav ${g.favorite ? 'on' : ''}`} onClick={(e) => toggleFav(g, e)} aria-label={g.favorite ? 'Tirar dos favoritos' : 'Favoritar'}>
-                {g.favorite ? '★' : '☆'}
+                <Icon name={g.favorite ? 'star-on' : 'star'} />
               </button>
             </div>
             <span className="game-title">{g.title}</span>

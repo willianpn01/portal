@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+<channel>
+  <title><![CDATA[BBC News Brasil]]></title>
+  <item>
+    <title><![CDATA[Cientistas descobrem nova espécie]]></title>
+    <description><![CDATA[Resumo curto da BBC.]]></description>
+    <link>https://www.bbc.com/portuguese/articles/abc123</link>
+    <guid isPermaLink="false">abc123</guid>
+    <pubDate>Tue, 08 Dec 2026 11:30:00 GMT</pubDate>
+    <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/thumb.jpg"/>
+  </item>
+</channel>
+</rss>

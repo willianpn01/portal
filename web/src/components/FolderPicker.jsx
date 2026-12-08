@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import Icon from './Icon'
 import { Sheet, useDialog, useToast } from './ui'
 
 // Navega só por pastas e devolve o caminho relativo escolhido.
@@ -39,11 +40,11 @@ export default function FolderPicker({ title = 'Escolher pasta', initial = '', c
       <div className="picker-list">
         {dirs.length === 0 && <p className="muted pad">Nenhuma subpasta.</p>}
         {dirs.map((d) => (
-          <button key={d.path} className="picker-item" onClick={() => load(d.path)}>📁 {d.name}</button>
+          <button key={d.path} className="picker-item" onClick={() => load(d.path)}><Icon name="folder" /> {d.name}</button>
         ))}
       </div>
       <div className="row gap pad">
-        <button className="btn ghost" onClick={newFolder}>＋ Nova pasta</button>
+        <button className="btn ghost" onClick={newFolder}><Icon name="plus" /> Nova pasta</button>
         <button className="btn primary grow" onClick={() => onPick(path)}>{confirmLabel}</button>
       </div>
       {dialog.element}

@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, basename, fmtDate, fmtSize, rawUrl, uploadFile } from '../api'
 import FolderPicker from '../components/FolderPicker'
+import Icon from '../components/Icon'
 import ImageTool, { canConvert } from '../components/ImageTool'
 import Player from '../components/Player'
 import { ProgressBar, Sheet, SheetButton, useDialog, useToast } from '../components/ui'
 
-const ICONS = { dir: '📁', video: '🎬', audio: '🎵', image: '🖼️', archive: '🗜️', text: '📄', other: '📦' }
+const ICONS = { dir: 'folder', video: 'film', audio: 'music', image: 'image', archive: 'archive', text: 'text', other: 'file' }
 
 export default function FilesPage() {
   const [params, setParams] = useSearchParams()
@@ -156,16 +157,16 @@ export default function FilesPage() {
     <div className="page">
       <header className="topbar">
         <div className="crumbs">
-          <button onClick={() => go('')}>Portal</button>
+          <button onClick={() => go('')}><Icon name="home" /> Portal</button>
           {parts.map((p, i) => (
             <span key={i}>/<button onClick={() => go(parts.slice(0, i + 1).join('/'))}>{p}</button></span>
           ))}
         </div>
         <div className="row">
           <button className="icon-btn" onClick={() => setSelected(selected ? null : new Set())} aria-label="Selecionar">
-            {selected ? '✕' : '☑'}
+            <Icon name={selected ? 'x' : 'select'} />
           </button>
-          <Link className="icon-btn" to="/arquivos/lixeira" aria-label="Lixeira">🗑️</Link>
+          <Link className="icon-btn" to="/arquivos/lixeira" aria-label="Lixeira"><Icon name="trash" /></Link>
         </div>
       </header>
 
@@ -181,20 +182,20 @@ export default function FilesPage() {
       <ul className="list">
         {path && (
           <li className="item" onClick={() => go(parts.slice(0, -1).join('/'))}>
-            <span className="item-icon">↩</span><span className="item-main"><span className="item-name">..</span></span>
+            <span className="item-icon"><Icon name="back" /></span><span className="item-main"><span className="item-name">..</span></span>
           </li>
         )}
         {data?.items.map((it) => (
           <li key={it.path} className={`item ${selected?.has(it.path) ? 'selected' : ''}`}
             onClick={() => (selected ? toggle(it) : openItem(it))}>
             {selected && <input type="checkbox" readOnly checked={selected.has(it.path)} className="check" />}
-            <span className="item-icon">{it.link_outside ? '⛔' : ICONS[it.kind] || ICONS.other}</span>
+            <span className={`item-icon k-${it.kind}`}><Icon name={it.link_outside ? 'ban' : ICONS[it.kind] || ICONS.other} /></span>
             <span className="item-main">
               <span className="item-name">{it.name}</span>
               <span className="item-meta">{it.is_dir ? fmtDate(it.mtime) : `${fmtSize(it.size)} · ${fmtDate(it.mtime)}`}</span>
             </span>
             {!selected && (
-              <button className="icon-btn" aria-label="Ações" onClick={(e) => { e.stopPropagation(); setMenuFor(it) }}>⋯</button>
+              <button className="icon-btn" aria-label="Ações" onClick={(e) => { e.stopPropagation(); setMenuFor(it) }}><Icon name="dots" /></button>
             )}
           </li>
         ))}
@@ -211,32 +212,32 @@ export default function FilesPage() {
           <button disabled={!sel.length} className="danger" onClick={() => trash(sel)}>Lixeira</button>
         </div>
       ) : (
-        <button className="fab" onClick={() => setAddOpen(true)} aria-label="Adicionar">＋</button>
+        <button className="fab" onClick={() => setAddOpen(true)} aria-label="Adicionar"><Icon name="plus" /></button>
       )}
 
       <input ref={fileInput} type="file" multiple hidden onChange={(e) => onFiles(e.target.files)} />
 
       {addOpen && (
         <Sheet title="Adicionar" onClose={() => setAddOpen(false)}>
-          <SheetButton icon="⬆️" onClick={() => fileInput.current.click()}>Enviar arquivos</SheetButton>
-          <SheetButton icon="📁" onClick={newFolder}>Nova pasta</SheetButton>
+          <SheetButton icon="upload" onClick={() => fileInput.current.click()}>Enviar arquivos</SheetButton>
+          <SheetButton icon="folder" onClick={newFolder}>Nova pasta</SheetButton>
         </Sheet>
       )}
 
       {menuFor && (
         <Sheet title={menuFor.name} onClose={() => setMenuFor(null)}>
-          {!menuFor.is_dir && <SheetButton icon="▶️" onClick={() => { setMenuFor(null); openItem(menuFor) }}>Abrir</SheetButton>}
-          {!menuFor.is_dir && <a className="sheet-btn" href={rawUrl(menuFor.path, true)} onClick={() => setMenuFor(null)}><span>⬇️</span>Baixar</a>}
+          {!menuFor.is_dir && <SheetButton icon="play" onClick={() => { setMenuFor(null); openItem(menuFor) }}>Abrir</SheetButton>}
+          {!menuFor.is_dir && <a className="sheet-btn" href={rawUrl(menuFor.path, true)} onClick={() => setMenuFor(null)}><Icon name="download" />Baixar</a>}
           {canConvert(menuFor.name) && (
-            <SheetButton icon="🎨" onClick={() => { setEditing(menuFor); setMenuFor(null) }}>Converter / recortar imagem</SheetButton>
+            <SheetButton icon="palette" onClick={() => { setEditing(menuFor); setMenuFor(null) }}>Converter / recortar imagem</SheetButton>
           )}
-          <SheetButton icon="✏️" onClick={() => rename(menuFor)}>Renomear</SheetButton>
-          <SheetButton icon="📂" onClick={() => moveTo('move', [menuFor.path])}>Mover</SheetButton>
-          <SheetButton icon="📑" onClick={() => moveTo('copy', [menuFor.path])}>Copiar</SheetButton>
+          <SheetButton icon="edit" onClick={() => rename(menuFor)}>Renomear</SheetButton>
+          <SheetButton icon="move" onClick={() => moveTo('move', [menuFor.path])}>Mover</SheetButton>
+          <SheetButton icon="copy" onClick={() => moveTo('copy', [menuFor.path])}>Copiar</SheetButton>
           {menuFor.kind === 'archive'
-            ? <SheetButton icon="📤" onClick={() => unzip(menuFor)}>Extrair aqui</SheetButton>
-            : <SheetButton icon="🗜️" onClick={() => zip([menuFor.path])}>Compactar (zip)</SheetButton>}
-          <SheetButton icon="🗑️" danger onClick={() => trash([menuFor.path])}>Mover para a lixeira</SheetButton>
+            ? <SheetButton icon="archive" onClick={() => unzip(menuFor)}>Extrair aqui</SheetButton>
+            : <SheetButton icon="archive" onClick={() => zip([menuFor.path])}>Compactar (zip)</SheetButton>}
+          <SheetButton icon="trash" danger onClick={() => trash([menuFor.path])}>Mover para a lixeira</SheetButton>
         </Sheet>
       )}
 
@@ -273,10 +274,10 @@ function ImageViewer({ item, onClose, onEdit }) {
   return (
     <div className="player" onClick={onClose}>
       <div className="player-bar" onClick={(e) => e.stopPropagation()}>
-        <button className="icon-btn" onClick={onClose} aria-label="Fechar">✕</button>
+        <button className="icon-btn" onClick={onClose} aria-label="Fechar"><Icon name="x" /></button>
         <span className="player-title">{item.name}</span>
-        {onEdit && <button className="edit-btn" onClick={onEdit}>🎨 Editar</button>}
-        <a className="icon-btn" href={rawUrl(item.path, true)} aria-label="Baixar">⬇</a>
+        {onEdit && <button className="edit-btn" onClick={onEdit}><Icon name="palette" /> Editar</button>}
+        <a className="icon-btn" href={rawUrl(item.path, true)} aria-label="Baixar"><Icon name="download" /></a>
       </div>
       <div className="player-stage"><img src={rawUrl(item.path)} alt={item.name} /></div>
     </div>

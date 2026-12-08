@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, basename, dirname } from '../api'
 import FolderPicker from '../components/FolderPicker'
+import Icon from '../components/Icon'
 import { ProgressBar, useToast } from '../components/ui'
 
 const RES = [['', 'Melhor'], ['2160', '4K'], ['1440', '1440p'], ['1080', '1080p'], ['720', '720p'], ['480', '480p'], ['360', '360p']]
 const STATUS = { queued: 'Na fila', running: 'Baixando', done: 'Concluído', error: 'Erro', cancelled: 'Cancelado' }
 const PREFS = 'portal.dl.prefs'
 
-function loadPrefs() {
+export function loadPrefs() {
   try { return { kind: 'video', res: '1080', subfolder: 'Downloads', ...JSON.parse(localStorage.getItem(PREFS)) } }
   catch { return { kind: 'video', res: '1080', subfolder: 'Downloads' } }
 }
@@ -57,13 +58,13 @@ export default function DownloadsPage() {
 
   return (
     <div className="page">
-      <header className="topbar"><h1 className="grow">Downloads</h1></header>
+      <header className="page-head"><div><h1>Downloads</h1><p>Fila e histórico</p></div></header>
 
       <form className="card form" onSubmit={submit}>
         <textarea rows={3} placeholder="Cole um ou mais links (um por linha)" value={urls} onChange={(e) => setUrls(e.target.value)} required />
         <div className="segmented">
-          {[['video', '🎬 Vídeo'], ['audio', '🎵 Áudio (mp3)']].map(([k, l]) => (
-            <button type="button" key={k} className={prefs.kind === k ? 'on' : ''} onClick={() => setPref('kind', k)}>{l}</button>
+          {[['video', 'film', 'Vídeo'], ['audio', 'music', 'Áudio (mp3)']].map(([k, ic, l]) => (
+            <button type="button" key={k} className={prefs.kind === k ? 'on' : ''} onClick={() => setPref('kind', k)}><Icon name={ic} /> {l}</button>
           ))}
         </div>
         {prefs.kind === 'video' && (
@@ -74,7 +75,7 @@ export default function DownloadsPage() {
           </label>
         )}
         <button type="button" className="field folder-field" onClick={() => setPicking(true)}>
-          <span>Salvar em</span><span className="ellipsis">📁 {prefs.subfolder || 'Portal (raiz)'}</span>
+          <span>Salvar em</span><span className="ellipsis"><Icon name="folder" /> {prefs.subfolder || 'Portal (raiz)'}</span>
         </button>
         <label className="check-row"><input type="checkbox" checked={playlist} onChange={(e) => setPlaylist(e.target.checked)} /> Baixar a playlist inteira</label>
         {prefs.kind === 'video' && (
@@ -116,7 +117,7 @@ function Job({ job, onAct }) {
       {job.files.length > 0 && (
         <ul className="job-files">
           {job.files.slice(0, 5).map((f) => (
-            <li key={f}><Link to={`/arquivos?p=${encodeURIComponent(dirname(f))}&open=${encodeURIComponent(f)}`}>▶ {basename(f)}</Link></li>
+            <li key={f}><Link to={`/arquivos?p=${encodeURIComponent(dirname(f))}&open=${encodeURIComponent(f)}`}><Icon name="play" /> {basename(f)}</Link></li>
           ))}
           {job.files.length > 5 && <li className="muted small">e mais {job.files.length - 5}… <Link to={`/arquivos?p=${encodeURIComponent(dirname(job.files[0]))}`}>abrir pasta</Link></li>}
         </ul>
