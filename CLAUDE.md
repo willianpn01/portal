@@ -15,5 +15,5 @@ Leia `PROGRESSO.md` primeiro (estado, decisões, pendências). Investigação da
 - Saves do portal antigo não são migrados; nada do legado é apagado.
 - Sem login: perfil escolhido no navegador, enviado no cabeçalho `X-Profile`.
 - UI pensada para celular primeiro (navegação inferior, alvos ≥ 44px). Paleta Frieren em `web/src/styles.css`.
-- Portal antigo na Nyx (`/home/aya/Portal`, `frieren.service` + `frieren-huey.service`, porta 8000): **não mexer**. Troca de porta só quando o Willian pedir.
+- Portal antigo na Nyx (`/home/aya/Portal`, `frieren.service` + `frieren-huey.service`): **não apagar nem editar**. Troca para a 8000 pedida em 2026-12-08 (ver PROGRESSO.md); voltar ao antigo está documentado lá.
 - Não vasculhar pastas pessoais fora dos caminhos do projeto.

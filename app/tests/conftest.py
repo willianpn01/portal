@@ -16,6 +16,7 @@ FAKE_YTDLP = Path(__file__).parent / "fake_ytdlp.py"
 @pytest.fixture
 def settings(tmp_path: Path):
     s = load_settings(tmp_path / "nao-existe.toml")
+    (tmp_path / "arquivos").mkdir()
     return dataclasses.replace(
         s,
         files_root=tmp_path / "arquivos",

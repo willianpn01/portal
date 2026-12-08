@@ -10,10 +10,10 @@ Atualizado: 2026-12-08 (sessão 1: fases 1, 2 e 3). Leia isto primeiro; os detal
 | Migração 1: cópia `/home/aya/Portal_Frieren_legacy` | ✅ 1,6G, banco via `sqlite3 .backup` (integridade ok), `media/` idêntico |
 | Migração 2: branch `legacy` | ✅ `legacy` = `059e97b` (o que roda em produção); `main` recebeu a v2. Sobras locais do antigo na Atena (banco de dev, media, .env, docs da revisão) em `/home/will/Projetos/Claude/Portal_legacy_local` |
 | Migração 3: v2 instalada em `/home/aya/Portal_v2` | ✅ porta **8070**, serviço de usuário `portal-v2` (o antigo continua na 8000, intocado) |
-| Migração 4: troca para a 8000 | ⏸ só quando o Willian pedir |
-| **Fase 1: Arquivos + Downloads** | ✅ entregue, **aguardando teste manual no celular** |
-| **Fase 2: Jogos + saves** | ✅ testada pelo Willian no celular: o jogo rodou e o save state funcionou. Falta confirmar a SRAM (save dentro do jogo) |
-| **Fase 3: converter imagem** | ✅ entregue, **aguardando teste manual no celular** |
+| Migração 4: troca para a 8000 | ⏳ pedida em 2026-12-08; v2 preparada (espera o disco no boot, reinicia sem limite). **Falta o Willian rodar os comandos com sudo** (seção “Troca para a porta 8000”) |
+| **Fase 1: Arquivos + Downloads** | ✅ aprovada pelo Willian no celular (2026-12-08) |
+| **Fase 2: Jogos + saves** | ✅ aprovada pelo Willian no celular (2026-12-08) |
+| **Fase 3: converter imagem** | ✅ aprovada pelo Willian no celular (2026-12-08) |
 
 Acesso: http://192.168.0.223:8070 (no primeiro acesso, criar o perfil — use **will**, que é o nome que a migração dos saves vai procurar).
 
@@ -52,8 +52,29 @@ Acesso: http://192.168.0.223:8070 (no primeiro acesso, criar o perfil — use **
 - **YouTube: nenhuma requisição real** daqui em diante (houve antibot). Testes de download só com respostas simuladas; o Willian testa o YouTube depois.
 
 ## Pendências
-1. Teste manual no celular (critério de aceite): fase 1 (Arquivos/Downloads), SRAM dos jogos (salvar dentro do jogo, sair, voltar e conferir) e fase 3 (converter imagem).
+1. Concluir a troca para a 8000 (comandos abaixo) e, quando der, reiniciar a Nyx uma vez para confirmar que a v2 sobe sozinha.
 2. Perfis: não há "apagar perfil" na v1 (de propósito, para não perder saves). Avisar se quiser.
+
+## Troca para a porta 8000
+Pedida em 2026-12-08. O sudo da Nyx pede senha, então a parte do sistema é o Willian quem roda.
+
+**Fazer a troca** (na Nyx, como `aya`):
+```bash
+sudo systemctl disable --now frieren.service frieren-huey.service   # para e não sobe mais no boot
+sed -i 's/^port = 8070$/port = 8000/' ~/Portal_v2/config.toml
+systemctl --user restart portal-v2
+```
+Conferir: `ss -tlnp | grep :8000` mostra `python` (não `gunicorn`); `http://192.168.0.223:8000` abre a v2.
+
+**Boot**: `portal-v2` é serviço de usuário habilitado (`default.target`) e a `aya` tem *linger*, então sobe sem login. O disco `/mnt/sdd1` é montado com `nofail` e o serviço de usuário não espera por ele: a v2 espera até 120 s pela pasta de Arquivos e, se não aparecer, sai com erro (código 3) sem criar nada no disco do sistema; o systemd tenta de novo a cada 10 s, sem limite (`StartLimitIntervalSec=0`).
+
+**Voltar ao antigo** (nada do antigo foi apagado: `/home/aya/Portal`, cópia `/home/aya/Portal_Frieren_legacy`, branch `legacy`):
+```bash
+sed -i 's/^port = 8000$/port = 8070/' ~/Portal_v2/config.toml
+systemctl --user restart portal-v2                                   # v2 volta para a 8070 (libera a 8000)
+sudo systemctl enable --now frieren.service frieren-huey.service
+```
+O que foi feito na v2 (arquivos em `/mnt/sdd1/Portal`, saves e perfis em `~/Portal_v2/data`) continua lá; o antigo não enxerga isso.
 
 ## O que a fase 2 tem (Jogos)
 

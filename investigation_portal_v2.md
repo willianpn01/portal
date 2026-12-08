@@ -94,3 +94,9 @@ Na v2: `EJS_gameName` = id estável da ROM e a SRAM é guardada no servidor por 
 - `-map_metadata -1` remove EXIF/GPS; como os pixels já saem girados, não sobra Orientation para girar de novo.
 - JPG/AVIF 4:2:0 exigem medidas pares; JPG sem alfa precisa de fundo (a v2 usa branco).
 - Em teste automatizado, o Chrome descarta um toque que chega ~100 ms depois de outro gesto de toque (artefato do teste, não da tela).
+
+## 10. Troca para a porta 8000 (2026-12-08)
+- Antigo: `frieren.service` (gunicorn `--bind 0.0.0.0:8000 --workers 3`, `User=aya`) e `frieren-huey.service`, ambos de sistema, `enabled` + `active`, `WantedBy=multi-user.target`. Desabilitar exige sudo (pede senha) → comandos ficam com o Willian (`PROGRESSO.md`, “Troca para a porta 8000”).
+- Rota de compartilhar no antigo: nenhuma em `urls.py` do branch `legacy` → não há atalho antigo do celular para manter.
+- v2 no boot: `Linger=yes` para `aya`; `portal-v2` habilitado em `default.target` do usuário (mesmo esquema de `estudio`/`radio-rubi-site`, que sobem ~12 s após o boot).
+- Risco achado: `/mnt/sdd1` é ntfs-3g com `nofail` (`/etc/fstab`) e serviços de usuário não podem depender de `mnt-sdd1.mount`. A v2 fazia `files_root.mkdir(parents=True)` na subida → se o disco atrasasse, criaria `/mnt/sdd1/Portal` no disco do sistema e rodaria sem o disco real. Corrigido: espera 120 s pela pasta, senão falha (uvicorn sai com 3) e o systemd tenta de novo a cada 10 s sem limite. Teste: `test_nao_cria_pasta_de_arquivos_sem_disco`.

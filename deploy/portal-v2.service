@@ -3,6 +3,9 @@
 [Unit]
 Description=Portal Frieren v2 (FastAPI)
 After=network-online.target
+# Nunca desistir de reiniciar (no boot o disco /mnt/sdd1 pode montar depois do serviço;
+# o app espera 120 s pela pasta de Arquivos e sai com erro se ela não aparecer).
+StartLimitIntervalSec=0
 
 [Service]
 WorkingDirectory=%h/Portal_v2
@@ -11,7 +14,7 @@ Environment=PYTHONPATH=%h/Portal_v2/app
 Environment=PATH=%h/Portal_v2/.venv/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=%h/Portal_v2/.venv/bin/python -m portal.main
 Restart=on-failure
-RestartSec=3
+RestartSec=10
 
 [Install]
 WantedBy=default.target

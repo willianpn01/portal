@@ -14,12 +14,24 @@ from .config import Settings, get_settings
 from .db import Database
 
 
+FILES_ROOT_WAIT = 120  # segundos esperando o disco no boot
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     s = settings or get_settings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        s.files_root.mkdir(parents=True, exist_ok=True)
+        # A pasta de Arquivos fica num disco montado no boot (nofail). Se ele ainda não
+        # montou, NÃO criar a pasta no disco do sistema: espera e, se não aparecer,
+        # sai com erro para o systemd tentar de novo.
+        import asyncio
+        for _ in range(FILES_ROOT_WAIT):
+            if s.files_root.is_dir():
+                break
+            await asyncio.sleep(1)
+        if not s.files_root.is_dir():
+            raise RuntimeError(f"Pasta de Arquivos não encontrada (disco montado?): {s.files_root}")
         s.trash_dir.mkdir(parents=True, exist_ok=True)
         s.tmp_dir.mkdir(parents=True, exist_ok=True)
         games.stop_background.clear()
@@ -33,7 +45,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 print(f"[jogos] miniaturas geradas: {n}", flush=True)
             except Exception as e:  # noqa: BLE001 — só registra
                 print(f"[jogos] varredura inicial falhou: {e!r}", flush=True)
-        import asyncio
         scan_task = asyncio.create_task(initial_scan()) if s.scan_on_start else None
         yield
         games.stop_background.set()

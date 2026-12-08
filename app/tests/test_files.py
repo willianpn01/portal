@@ -129,3 +129,20 @@ def test_position_per_profile_and_follows_rename(client, profile):
     r = client.get("/api/files/position", params={"path": "g.mkv"}, headers=profile).json()
     assert r["position"] == 12.5
     assert client.get("/api/files/recent-media", headers=profile).json()[0]["path"] == "g.mkv"
+
+
+def test_nao_cria_pasta_de_arquivos_sem_disco(settings, monkeypatch, tmp_path):
+    """Disco não montado no boot: falha (systemd tenta de novo) em vez de criar a pasta no disco do sistema."""
+    import dataclasses
+
+    import pytest
+    from fastapi.testclient import TestClient
+
+    from portal import main
+
+    monkeypatch.setattr(main, "FILES_ROOT_WAIT", 1)
+    s = dataclasses.replace(settings, files_root=tmp_path / "disco" / "Portal")
+    with pytest.raises(RuntimeError, match="disco montado"):
+        with TestClient(main.create_app(s)):
+            pass
+    assert not (tmp_path / "disco").exists()
