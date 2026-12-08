@@ -15,6 +15,7 @@ rsync -a --delete web/dist/ "$HOST:$DEST/web/dist/"
 ssh "$HOST" "mkdir -p $DEST/data/emulatorjs"
 rsync -a --delete data/emulatorjs/4.2.3/ "$HOST:$DEST/data/emulatorjs/4.2.3/"
 rsync -a deploy/portal-v2.service "$HOST:.config/systemd/user/portal-v2.service"
+rsync -a deploy/trocar_porta.sh "$HOST:$DEST/trocar_porta.sh"
 ssh "$HOST" bash -s <<REMOTE
 set -euo pipefail
 cd ~/$DEST
