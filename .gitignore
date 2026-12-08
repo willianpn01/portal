@@ -1,12 +1,3 @@
-# Projeto legado (Django) — está na branch `legacy`; sobras locais não são versionadas
-/backend/
-/frontend/
-/media/
-/docs/
-*snapshot*
-requirements-pip-freeze.txt
-investigation_portal_revisao.md
-
 # Python
 .venv/
 __pycache__/

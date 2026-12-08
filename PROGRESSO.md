@@ -8,7 +8,7 @@ Atualizado: 2026-12-08 (sessão 1). Leia isto primeiro; os detalhes da produçã
 |---|---|
 | Investigação (código, Nyx, saves) | ✅ `investigation_portal_v2.md` |
 | Migração 1: cópia `/home/aya/Portal_Frieren_legacy` | ✅ 1,6G, banco via `sqlite3 .backup` (integridade ok), `media/` idêntico |
-| Migração 2: branch `legacy` | ✅ `legacy` = `059e97b` (o que roda em produção); `main` recebeu a v2 |
+| Migração 2: branch `legacy` | ✅ `legacy` = `059e97b` (o que roda em produção); `main` recebeu a v2. Sobras locais do antigo na Atena (banco de dev, media, .env, docs da revisão) em `/home/will/Projetos/Claude/Portal_legacy_local` |
 | Migração 3: v2 instalada em `/home/aya/Portal_v2` | ✅ porta **8070**, serviço de usuário `portal-v2` (o antigo continua na 8000, intocado) |
 | Migração 4: troca para a 8000 | ⏸ só quando o Willian pedir |
 | **Fase 1: Arquivos + Downloads** | ✅ entregue, **aguardando teste manual no celular** |
