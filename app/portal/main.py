@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import downloads, files, games, profiles
+from . import downloads, files, games, imagetools, profiles
 from .config import Settings, get_settings
 from .db import Database
 
@@ -46,7 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.db = Database(s.db_path)
     app.state.downloads = downloads.DownloadManager(s, app.state.db)
 
-    for r in (profiles.router, files.router, downloads.router, downloads.share_router, games.router, games.play_router):
+    for r in (profiles.router, files.router, downloads.router, downloads.share_router, games.router, games.play_router, imagetools.router):
         app.include_router(r)
 
     app.mount("/play-static", StaticFiles(directory=Path(__file__).parent / "static"), name="play-static")

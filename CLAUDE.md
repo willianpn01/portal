@@ -10,6 +10,7 @@ Leia `PROGRESSO.md` primeiro (estado, decisões, pendências). Investigação da
   Nada é apagado direto: exclusão e sobrescrita vão para a lixeira; conflito = HTTP 409 `{code:"exists", names}` e o cliente confirma.
 - Downloads: fila asyncio no próprio processo; cada job em grupo de processos próprio (cancelar = `killpg`); temporários em `.portal/tmp/dl-<id>`.
 - Jogos: varredura nunca apaga ROM (marca `missing`); saves em `data/saves/<perfil>/<rom>/`; emulador em `/play/<id>` (HTML + `app/portal/static/play.js`, fora do React) com EmulatorJS 4.2.3 local em `data/emulatorjs/4.2.3` (fora do git; `deploy/install_emulatorjs.sh`). Não trocar a versão sem testar states e SRAM.
+- Converter imagem (`imagetools.py`): sempre arquivo novo (409 com `suggestion`, nunca sobrescreve), ffmpeg com orientação EXIF aplicada e metadados removidos. Medidas via `showinfo`, não `ffprobe`.
 - **Testes de download: nunca fazer requisição real ao YouTube** (decisão do Willian; houve antibot). Usar o yt-dlp falso dos testes.
 - Saves do portal antigo não são migrados; nada do legado é apagado.
 - Sem login: perfil escolhido no navegador, enviado no cabeçalho `X-Profile`.

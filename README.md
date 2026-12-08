@@ -1,6 +1,6 @@
 # Portal Frieren v2
 
-Portal de uso interno na LAN: **Arquivos**, **Downloads (yt-dlp)** e **Jogos (EmulatorJS 4.2.3 local)**.
+Portal de uso interno na LAN: **Arquivos** (com conversor de imagem), **Downloads (yt-dlp)** e **Jogos (EmulatorJS 4.2.3 local)**.
 Um único processo (FastAPI + SQLite) que também serve o build do frontend (React + Vite).
 O projeto antigo (Django) está na branch `legacy`.
 
@@ -26,7 +26,7 @@ cd web && npm install && npm run dev
 ## Organização
 
 ```
-app/portal/   config.py · db.py (sqlite3 + migrações) · safepath.py · files.py · downloads.py · games.py · profiles.py · main.py
+app/portal/   config.py · db.py (sqlite3 + migrações) · safepath.py · files.py · downloads.py · games.py · imagetools.py · profiles.py · main.py
 app/portal/static/  play.js · play.css (página do emulador)
 app/tests/    pytest (inclui um yt-dlp falso para a fila)
 web/src/      App.jsx · api.js · pages/ · components/

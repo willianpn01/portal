@@ -87,3 +87,10 @@ Na v2: `EJS_gameName` = id estável da ROM e a SRAM é guardada no servidor por 
 - O carregamento faz `HEAD` na URL da ROM (compara `content-length` com o cache `EmulatorJS-roms` do IndexedDB) → a rota aceita HEAD.
 - `checkForUpdates()` (pedido a `cdn.emulatorjs.org`) só roda em `localhost`/`127.0.0.1` ou com debug.
 - Controles na tela aparecem sozinhos quando o aparelho tem toque (`EJS_emulator.touch`).
+
+## 9. ffmpeg para imagens (fase 3, 2026-12-08)
+- Atena: ffmpeg 6.1.1; Nyx: 8.0.1. Ambos têm os encoders `mjpeg`, `png`, `libwebp`, `libaom-av1` (+ `libsvtav1`, `librav1e`) e decodificam jpg/png/webp/gif/bmp/tiff/av1. **Sem demuxer HEIF** → HEIC de iPhone não é lido.
+- **Orientação EXIF**: os dois aplicam a rotação EXIF automaticamente (teste: JPEG 400×200 com `Orientation=6` sai 200×400, metade vermelha em cima), também com `-filter_complex`. O `ffprobe` mostra a medida crua (400×200, sem side data de rotação) → a v2 mede pelo `showinfo` do próprio ffmpeg, que bate com o que o navegador mostra (`image-orientation: from-image`).
+- `-map_metadata -1` remove EXIF/GPS; como os pixels já saem girados, não sobra Orientation para girar de novo.
+- JPG/AVIF 4:2:0 exigem medidas pares; JPG sem alfa precisa de fundo (a v2 usa branco).
+- Em teste automatizado, o Chrome descarta um toque que chega ~100 ms depois de outro gesto de toque (artefato do teste, não da tela).

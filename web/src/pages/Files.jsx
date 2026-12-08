@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, basename, fmtDate, fmtSize, rawUrl, uploadFile } from '../api'
 import FolderPicker from '../components/FolderPicker'
+import ImageTool, { canConvert } from '../components/ImageTool'
 import Player from '../components/Player'
 import { ProgressBar, Sheet, SheetButton, useDialog, useToast } from '../components/ui'
 
@@ -16,6 +17,7 @@ export default function FilesPage() {
   const [menuFor, setMenuFor] = useState(null)
   const [picker, setPicker] = useState(null) // { mode: 'move'|'copy', paths }
   const [viewer, setViewer] = useState(null)
+  const [editing, setEditing] = useState(null)
   const [addOpen, setAddOpen] = useState(false)
   const [uploads, setUploads] = useState([])
   const fileInput = useRef(null)
@@ -225,6 +227,9 @@ export default function FilesPage() {
         <Sheet title={menuFor.name} onClose={() => setMenuFor(null)}>
           {!menuFor.is_dir && <SheetButton icon="▶️" onClick={() => { setMenuFor(null); openItem(menuFor) }}>Abrir</SheetButton>}
           {!menuFor.is_dir && <a className="sheet-btn" href={rawUrl(menuFor.path, true)} onClick={() => setMenuFor(null)}><span>⬇️</span>Baixar</a>}
+          {canConvert(menuFor.name) && (
+            <SheetButton icon="🎨" onClick={() => { setEditing(menuFor); setMenuFor(null) }}>Converter / recortar imagem</SheetButton>
+          )}
           <SheetButton icon="✏️" onClick={() => rename(menuFor)}>Renomear</SheetButton>
           <SheetButton icon="📂" onClick={() => moveTo('move', [menuFor.path])}>Mover</SheetButton>
           <SheetButton icon="📑" onClick={() => moveTo('copy', [menuFor.path])}>Copiar</SheetButton>
@@ -246,20 +251,31 @@ export default function FilesPage() {
       )}
 
       {viewer && (viewer.kind === 'image'
-        ? <ImageViewer item={viewer} onClose={() => setViewer(null)} />
+        ? <ImageViewer item={viewer} onClose={() => setViewer(null)} onEdit={canConvert(viewer.name) ? () => { setEditing(viewer); setViewer(null) } : null} />
         : <Player item={viewer} onClose={() => setViewer(null)} />)}
+
+      {editing && (
+        <ImageTool item={editing} onClose={() => setEditing(null)}
+          onSaved={(res) => {
+            setEditing(null)
+            load()
+            // Mostra a cópia nova (se ficou nesta pasta).
+            if (res.path.slice(0, Math.max(0, res.path.lastIndexOf('/'))) === path) setViewer(res)
+          }} />
+      )}
 
       {dialog.element}
     </div>
   )
 }
 
-function ImageViewer({ item, onClose }) {
+function ImageViewer({ item, onClose, onEdit }) {
   return (
     <div className="player" onClick={onClose}>
       <div className="player-bar" onClick={(e) => e.stopPropagation()}>
         <button className="icon-btn" onClick={onClose} aria-label="Fechar">✕</button>
         <span className="player-title">{item.name}</span>
+        {onEdit && <button className="edit-btn" onClick={onEdit}>🎨 Editar</button>}
         <a className="icon-btn" href={rawUrl(item.path, true)} aria-label="Baixar">⬇</a>
       </div>
       <div className="player-stage"><img src={rawUrl(item.path)} alt={item.name} /></div>

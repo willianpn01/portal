@@ -147,7 +147,7 @@ def list_dir(path: str = "", dirs_only: bool = False, c: Ctx = Depends()):
         for de in it:
             if d == c.root and de.name == c.s.internal_dir.name:
                 continue
-            if de.name.endswith(".partial") and de.name.startswith("."):
+            if de.name.startswith(".") and ".partial" in de.name:
                 continue
             try:
                 e = entry(c.root, Path(de.path))

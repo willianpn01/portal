@@ -1,6 +1,6 @@
 # PROGRESSO — Portal Frieren v2
 
-Atualizado: 2026-12-08 (sessão 1: fases 1 e 2). Leia isto primeiro; os detalhes da produção e dos saves estão em `investigation_portal_v2.md`.
+Atualizado: 2026-12-08 (sessão 1: fases 1, 2 e 3). Leia isto primeiro; os detalhes da produção e dos saves estão em `investigation_portal_v2.md`.
 
 ## Estado
 
@@ -12,8 +12,8 @@ Atualizado: 2026-12-08 (sessão 1: fases 1 e 2). Leia isto primeiro; os detalhes
 | Migração 3: v2 instalada em `/home/aya/Portal_v2` | ✅ porta **8070**, serviço de usuário `portal-v2` (o antigo continua na 8000, intocado) |
 | Migração 4: troca para a 8000 | ⏸ só quando o Willian pedir |
 | **Fase 1: Arquivos + Downloads** | ✅ entregue, **aguardando teste manual no celular** |
-| **Fase 2: Jogos + saves** | ✅ entregue, **aguardando teste manual no celular** |
-| Fase 3: conversor (cortar, extrair áudio, converter imagem) e extras | ⏳ |
+| **Fase 2: Jogos + saves** | ✅ testada pelo Willian no celular: o jogo rodou e o save state funcionou. Falta confirmar a SRAM (save dentro do jogo) |
+| **Fase 3: converter imagem** | ✅ entregue, **aguardando teste manual no celular** |
 
 Acesso: http://192.168.0.223:8070 (no primeiro acesso, criar o perfil — use **will**, que é o nome que a migração dos saves vai procurar).
 
@@ -52,7 +52,7 @@ Acesso: http://192.168.0.223:8070 (no primeiro acesso, criar o perfil — use **
 - **YouTube: nenhuma requisição real** daqui em diante (houve antibot). Testes de download só com respostas simuladas; o Willian testa o YouTube depois.
 
 ## Pendências
-1. Teste manual das fases 1 e 2 no celular (critério de aceite). Para os jogos: abrir, jogar, salvar no jogo (SRAM), sair, voltar e conferir; salvar e carregar um state.
+1. Teste manual no celular (critério de aceite): fase 1 (Arquivos/Downloads), SRAM dos jogos (salvar dentro do jogo, sair, voltar e conferir) e fase 3 (converter imagem).
 2. Perfis: não há "apagar perfil" na v1 (de propósito, para não perder saves). Avisar se quiser.
 
 ## O que a fase 2 tem (Jogos)
@@ -77,5 +77,20 @@ Acesso: http://192.168.0.223:8070 (no primeiro acesso, criar o perfil — use **
 
 **Achados no EmulatorJS 4.2.3** (documentados em `investigation_portal_v2.md` §8): o evento `saveState` chega sem screenshot (bug do 4.2.3) e o emulador faz `HEAD` na URL da ROM para reaproveitar o cache do navegador.
 
-## Fase 3 (próxima, só com pedido)
-Conversor: cortar trecho de vídeo, extrair áudio (ffmpeg), converter imagem. Extras a combinar.
+## O que a fase 3 tem (converter imagem)
+Escopo pedido pelo Willian: **só converter imagem** como ação nos Arquivos (formato, redimensionar, recortar), sempre num arquivo novo. Cortar vídeo e extrair áudio ficaram de fora.
+
+- Onde: menu ⋯ de uma imagem → “Converter / recortar imagem”, ou botão “🎨 Editar” no visualizador.
+- Entrada: jpg, jpeg, png, webp, gif (1º quadro), bmp, tif/tiff, avif. HEIC e SVG não (o ffmpeg da Nyx não lê).
+- Tela cheia com a imagem em cima e três abas embaixo:
+  - **Recortar**: retângulo arrastável com cantos grandes (área de toque 44px, fora da imagem para não ficar cortada), grade de terços; proporções Livre, Original, 1:1, 4:3, 3:4, 16:9, 9:16; “sem recorte”.
+  - **Tamanho**: Original, 75/50/25%, lado maior 3840…640px (só os menores que a imagem), largura/altura com cadeado de proporção.
+  - **Formato**: JPG, PNG, WebP, AVIF (só os que o ffmpeg do servidor gera), com explicação curta e qualidade.
+  - Rodapé com o resumo (`3000×4000 → 800×800 · WebP 85%`) e “Salvar cópia” → nome (padrão `<nome>-editada`) e pasta (padrão: a do original).
+- **Nunca sobrescreve**: se o nome existir, oferece `nome (2)`, `(3)`…; o original não é tocado. Depois de salvar, a cópia abre no visualizador.
+- Backend `app/portal/imagetools.py` com ffmpeg (sem dependência nova): `GET /api/files/image/info`, `POST /api/files/image/convert`. Aplica a orientação EXIF de fotos de celular, **não copia metadados (EXIF/GPS)**, PNG transparente → JPG com fundo branco, medidas pares em JPG/AVIF, arquivo temporário oculto e renomeado só no fim.
+- Tempos na Nyx (foto 4000×3000): JPG 0,8 s · PNG 0,9 s · WebP 1,2 s · AVIF 4,2 s (1,2 s reduzindo para 1920px).
+
+**Verificações**: 37 testes pytest (recorte e tamanho corretos, 4 formatos, conflito com sugestão, original intacto, foto com EXIF “girar 90°” recortada na orientação certa, GPS removido, PNG transparente → fundo branco, nomes e caminhos inválidos recusados). Chrome headless num Pixel 7 emulado: foto girada aparece em pé; arrasto do canto com mouse e com toque real (CDP); 1:1, 800px, WebP, salvar, abrir a cópia, conflito oferecendo “(2)”.
+
+Problemas achados e corrigidos nos testes: cantos do recorte cortados pela borda da imagem (só ¼ da área de toque funcionava); título das folhas invisível dentro do editor escuro; sugestão de nome “foto (2) (2)”; nome com `../` aceito em silêncio.
