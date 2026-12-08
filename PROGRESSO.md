@@ -10,7 +10,7 @@ Atualizado: 2026-12-08 (sessão 1: fases 1, 2 e 3). Leia isto primeiro; os detal
 | Migração 1: cópia `/home/aya/Portal_Frieren_legacy` | ✅ 1,6G, banco via `sqlite3 .backup` (integridade ok), `media/` idêntico |
 | Migração 2: branch `legacy` | ✅ `legacy` = `059e97b` (o que roda em produção); `main` recebeu a v2. Sobras locais do antigo na Atena (banco de dev, media, .env, docs da revisão) em `/home/will/Projetos/Claude/Portal_legacy_local` |
 | Migração 3: v2 instalada em `/home/aya/Portal_v2` | ✅ porta **8070**, serviço de usuário `portal-v2` (o antigo continua na 8000, intocado) |
-| Migração 4: troca para a 8000 | ⏳ pedida em 2026-12-08; v2 preparada (espera o disco no boot, reinicia sem limite). **Falta o Willian rodar os comandos com sudo** (seção “Troca para a porta 8000”: `~/Portal_v2/trocar_porta.sh trocar`) |
+| Migração 4: troca para a 8000 | ✅ feita pelo Willian com `trocar_porta.sh` em 2026-12-08; conferido: v2 (python) na 8000, frieren e frieren-huey parados e fora do boot, 8070 livre. Falta só um reinício da Nyx para confirmar o boot |
 | **Fase 1: Arquivos + Downloads** | ✅ aprovada pelo Willian no celular (2026-12-08) |
 | **Fase 2: Jogos + saves** | ✅ aprovada pelo Willian no celular (2026-12-08) |
 | **Fase 3: converter imagem** | ✅ aprovada pelo Willian no celular (2026-12-08) |
@@ -52,11 +52,11 @@ Acesso: http://192.168.0.223:8070 (no primeiro acesso, criar o perfil — use **
 - **YouTube: nenhuma requisição real** daqui em diante (houve antibot). Testes de download só com respostas simuladas; o Willian testa o YouTube depois.
 
 ## Pendências
-1. Concluir a troca para a 8000 (`~/Portal_v2/trocar_porta.sh trocar`) e, quando der, reiniciar a Nyx uma vez para confirmar que a v2 sobe sozinha.
+1. Quando der, reiniciar a Nyx uma vez para confirmar que a v2 sobe sozinha na 8000 (`~/Portal_v2/trocar_porta.sh status`).
 2. Perfis: não há "apagar perfil" na v1 (de propósito, para não perder saves). Avisar se quiser.
 
 ## Troca para a porta 8000
-Pedida em 2026-12-08. O sudo da Nyx pede senha, então a parte do sistema é o Willian quem roda.
+Pedida e **feita** em 2026-12-08 (v2 em `http://192.168.0.223:8000`). O sudo da Nyx pede senha, então a parte do sistema é o Willian quem roda.
 
 **Jeito recomendado: script** `~/Portal_v2/trocar_porta.sh` (versionado em `deploy/trocar_porta.sh`, enviado pelo `deploy.sh`). Rodar como `aya`, sem `sudo` na frente; ele pede a senha uma vez:
 ```bash
