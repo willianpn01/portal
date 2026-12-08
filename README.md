@@ -7,7 +7,7 @@ O projeto antigo (Django) está na branch `legacy`.
 ## Desenvolvimento
 
 ```bash
-# backend (porta 8070)
+# backend (porta 8070 em desenvolvimento, pelo config.example.toml)
 cd app && uv sync
 cp ../config.example.toml ../config.toml   # ajuste os caminhos
 PORTAL_CONFIG=../config.toml PYTHONPATH=. uv run python -m portal.main
@@ -19,9 +19,12 @@ cd web && npm install && npm run dev
 
 ## Produção (Nyx)
 
+- Endereço: **http://192.168.0.223:8000** (desde 2026-12-08; o portal antigo está parado, não apagado)
 - Pasta: `/home/aya/Portal_v2` (app, web/dist, `.venv`, `config.toml`, `data/`)
 - Serviço de usuário: `systemctl --user {status,restart} portal-v2` · logs: `journalctl --user -u portal-v2`
 - Publicar a partir da Atena: `./deploy/deploy.sh` (faz o build do frontend, envia, atualiza o venv e reinicia)
+- Porta 8000 ↔ portal antigo: `~/Portal_v2/trocar_porta.sh status | trocar | voltar` (na Nyx, como `aya`)
+- Documentos: `PROGRESSO.md` (estado), `investigation_portal_v2.md` (achados), `ESPEC_FASE4_DASHBOARD.md` (próxima fase)
 
 ## Organização
 
@@ -29,6 +32,6 @@ cd web && npm install && npm run dev
 app/portal/   config.py · db.py (sqlite3 + migrações) · safepath.py · files.py · downloads.py · games.py · imagetools.py · profiles.py · main.py
 app/portal/static/  play.js · play.css (página do emulador)
 app/tests/    pytest (inclui um yt-dlp falso para a fila)
-web/src/      App.jsx · api.js · pages/ · components/
-deploy/       portal-v2.service · deploy.sh · install_emulatorjs.sh
+web/src/      App.jsx · api.js · pages/ · components/ (ImageTool.jsx = editor de imagem)
+deploy/       portal-v2.service · deploy.sh · install_emulatorjs.sh · trocar_porta.sh
 ```

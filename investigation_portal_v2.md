@@ -1,9 +1,10 @@
 # Portal v2 — Investigação (código atual, Nyx e saves)
 
 Data: 2026-12-08. Tudo abaixo foi verificado em modo só leitura, exceto os passos 1 e 2 da migração (ver §6).
-Base complementar: `investigation_portal_revisao.md` (revisão de 2026-11-12 do código Django).
+Base complementar: `investigation_portal_revisao.md` (revisão de 2026-11-12 do código Django), fora do repositório desde a separação das sobras do antigo: `/home/will/Projetos/Claude/Portal_legacy_local/investigation_portal_revisao.md` (Atena).
 
-## 1. Nyx — produção atual
+## 1. Nyx — produção antes da v2 (2026-12-08)
+Retrato de antes da troca; o estado atual está em `PROGRESSO.md` e no §10.
 
 | Item | Valor verificado |
 |---|---|
@@ -58,7 +59,7 @@ Propostas de exportação (descartadas):
 - **B. Trecho para o console/favorito** (sem tocar no antigo): o usuário abre `http://192.168.0.223:8000`, cola o script no console (ou usa um favorito), escolhe a ROM e o arquivo é enviado. Inviável no celular.
 - Precisa ser feito **em cada navegador/aparelho** onde se jogou.
 
-Na v2: `EJS_gameName` = id estável da ROM e a SRAM é guardada no servidor por perfil e por ROM (enviada ao sair/pausar e periodicamente; injetada em `/data/saves/<nome>.srm` antes de iniciar o core).
+Na v2 (como ficou implementado, §8): o nome do arquivo no emulador vem do fim da URL da ROM, que termina em `p<perfil>-r<rom>.<ext>` (o `EJS_gameName` é só o título exibido); a SRAM é guardada no servidor por perfil e por ROM (enviada a cada 15 s, ao trocar de aba e ao sair; gravada em `/data/saves/<core>/p<perfil>-r<rom>.srm` antes de o jogo começar).
 
 ## 4. EmulatorJS
 - Estável mais recente: **4.2.3** (jul/2025; `cdn.emulatorjs.org/stable/data/version.json` → `4.2.3`). Só existe `4.3.0-pre` (mai/2026), que avisa que cores e leitura de states mudaram.

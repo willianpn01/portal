@@ -1,6 +1,6 @@
 # Portal Frieren v2 — contexto
 
-Leia `PROGRESSO.md` primeiro (estado, decisões, pendências). Investigação da produção e dos saves: `investigation_portal_v2.md`.
+Leia `PROGRESSO.md` primeiro (estado, decisões, pendências). Investigação da produção e dos saves: `investigation_portal_v2.md`. Próxima fase: `ESPEC_FASE4_DASHBOARD.md` (só começar com aprovação).
 
 ## Regras
 - Stack fixa: FastAPI + SQLite (`sqlite3` da stdlib, sem ORM) + React/Vite. Um processo, um serviço. Sem Django, Huey, Redis ou Docker.
@@ -15,5 +15,5 @@ Leia `PROGRESSO.md` primeiro (estado, decisões, pendências). Investigação da
 - Saves do portal antigo não são migrados; nada do legado é apagado.
 - Sem login: perfil escolhido no navegador, enviado no cabeçalho `X-Profile`.
 - UI pensada para celular primeiro (navegação inferior, alvos ≥ 44px). Paleta Frieren em `web/src/styles.css`.
-- Portal antigo na Nyx (`/home/aya/Portal`, `frieren.service` + `frieren-huey.service`): **não apagar nem editar**. Troca para a 8000 pedida em 2026-12-08 (ver PROGRESSO.md); voltar ao antigo está documentado lá.
+- v2 em produção na Nyx na porta **8000** desde 2026-12-08. Portal antigo (`/home/aya/Portal`, `frieren.service` + `frieren-huey.service`, parados e desabilitados): **não apagar nem editar**; voltar a ele: `~/Portal_v2/trocar_porta.sh voltar`.
 - Não vasculhar pastas pessoais fora dos caminhos do projeto.

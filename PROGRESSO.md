@@ -1,6 +1,6 @@
 # PROGRESSO — Portal Frieren v2
 
-Atualizado: 2026-12-08 (sessão 1: fases 1, 2 e 3). Leia isto primeiro; os detalhes da produção e dos saves estão em `investigation_portal_v2.md`.
+Atualizado: 2026-12-08 (sessão 1: fases 1, 2 e 3, troca para a 8000). Próxima fase especificada em `ESPEC_FASE4_DASHBOARD.md` (aguarda aprovação). Leia isto primeiro; os detalhes da produção e dos saves estão em `investigation_portal_v2.md`.
 
 ## Estado
 
@@ -9,13 +9,13 @@ Atualizado: 2026-12-08 (sessão 1: fases 1, 2 e 3). Leia isto primeiro; os detal
 | Investigação (código, Nyx, saves) | ✅ `investigation_portal_v2.md` |
 | Migração 1: cópia `/home/aya/Portal_Frieren_legacy` | ✅ 1,6G, banco via `sqlite3 .backup` (integridade ok), `media/` idêntico |
 | Migração 2: branch `legacy` | ✅ `legacy` = `059e97b` (o que roda em produção); `main` recebeu a v2. Sobras locais do antigo na Atena (banco de dev, media, .env, docs da revisão) em `/home/will/Projetos/Claude/Portal_legacy_local` |
-| Migração 3: v2 instalada em `/home/aya/Portal_v2` | ✅ porta **8070**, serviço de usuário `portal-v2` (o antigo continua na 8000, intocado) |
+| Migração 3: v2 instalada em `/home/aya/Portal_v2` | ✅ serviço de usuário `portal-v2`; rodou na 8070 lado a lado com o antigo até a troca |
 | Migração 4: troca para a 8000 | ✅ feita pelo Willian com `trocar_porta.sh` em 2026-12-08; conferido: v2 (python) na 8000, frieren e frieren-huey parados e fora do boot, 8070 livre. Reinício da Nyx (2026-12-08 15:58) confirmou: v2 sobe sozinha na 8000 |
 | **Fase 1: Arquivos + Downloads** | ✅ aprovada pelo Willian no celular (2026-12-08) |
 | **Fase 2: Jogos + saves** | ✅ aprovada pelo Willian no celular (2026-12-08) |
 | **Fase 3: converter imagem** | ✅ aprovada pelo Willian no celular (2026-12-08) |
 
-Acesso: http://192.168.0.223:8070 (no primeiro acesso, criar o perfil — use **will**, que é o nome que a migração dos saves vai procurar).
+Acesso: **http://192.168.0.223:8000**. Perfis sem senha, criados no primeiro acesso. Testes: 38 pytest (`cd app && uv run pytest -q`).
 
 ## O que a fase 1 tem
 
@@ -38,8 +38,8 @@ Acesso: http://192.168.0.223:8070 (no primeiro acesso, criar o perfil — use **
 **Verificações feitas**: 17 testes pytest; yt-dlp real contra um vídeo servido localmente (progresso, caminho, "já baixado"); UI num Chrome headless em tamanho de celular (perfil, navegação, player retomando aos 30s, menu de ações, fila com sucesso e erro, abrir pelo histórico); download real do YouTube na Nyx (deno resolveu o desafio JS; ≤360p respeitado; mp4 H.264/AAC). Os dados de teste foram apagados da Nyx.
 
 ## Decisões tomadas nesta sessão (dá para mudar)
-- Porta **8070** (livre na Nyx; era a porta do deploy Windows antigo).
-- Serviço **de usuário** (`~/.config/systemd/user/portal-v2.service`): `aya` tem linger ativo e o sudo pede senha. Na troca para a 8000, será preciso parar o `frieren.service` e o `frieren-huey.service` com sudo.
+- Porta **8070** durante o desenvolvimento lado a lado (livre na Nyx). Desde 2026-12-08 a v2 está na **8000** (ver “Troca para a porta 8000”); o `config.example.toml` continua com 8070 para desenvolvimento.
+- Serviço **de usuário** (`~/.config/systemd/user/portal-v2.service`): `aya` tem linger ativo e o sudo pede senha. O `frieren.service` e o `frieren-huey.service` (de sistema) foram parados e desabilitados pelo Willian na troca.
 - Vídeo: entre os formatos permitidos pela resolução, prefere **H.264/AAC** (`-S res,vcodec:h264,acodec:m4a`), para tocar em qualquer celular. Acima de 1080p o YouTube só tem VP9/AV1, e aí ele usa esses formatos.
 - Resolução padrão no formulário: 1080p (fica guardada no navegador junto com tipo e pasta).
 - Downloads novos vão para `Downloads/` dentro da pasta dos Arquivos. Os antigos em `/home/aya/downloads` (1,3G) não foram mexidos.
@@ -50,6 +50,9 @@ Acesso: http://192.168.0.223:8070 (no primeiro acesso, criar o perfil — use **
 - **Saves antigos não serão migrados**: nem os 53 save states nem a SRAM do IndexedDB. Nada do legado é apagado (`/home/aya/Portal`, `/home/aya/Portal_Frieren_legacy`, `Portal_legacy_local`).
 - **Saves novos** (states e SRAM) ficam no servidor, por perfil e por ROM.
 - **YouTube: nenhuma requisição real** daqui em diante (houve antibot). Testes de download só com respostas simuladas; o Willian testa o YouTube depois.
+
+## Próxima fase
+Especificação da fase 4 (Início/Dashboard, Clima, Notícias, Rádio) em **`ESPEC_FASE4_DASHBOARD.md`**. Não começar antes de o Willian aprovar e responder as decisões abertas de lá.
 
 ## Pendências
 1. Perfis: não há "apagar perfil" na v1 (de propósito, para não perder saves). Avisar se quiser.
