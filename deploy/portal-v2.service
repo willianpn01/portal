@@ -1,0 +1,17 @@
+# Serviço de USUÁRIO (aya tem linger ativo): ~/.config/systemd/user/portal-v2.service
+# systemctl --user daemon-reload && systemctl --user enable --now portal-v2
+[Unit]
+Description=Portal Frieren v2 (FastAPI)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/Portal_v2
+Environment=PORTAL_CONFIG=%h/Portal_v2/config.toml
+Environment=PYTHONPATH=%h/Portal_v2/app
+Environment=PATH=%h/Portal_v2/.venv/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/Portal_v2/.venv/bin/python -m portal.main
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

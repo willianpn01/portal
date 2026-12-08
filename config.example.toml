@@ -1,0 +1,21 @@
+# Copie para config.toml (não versionado). Caminhos relativos são relativos a este arquivo.
+
+[server]
+host = "0.0.0.0"
+port = 8070
+
+[paths]
+files_root = "/mnt/sdd1/Portal"      # única pasta acessível pela aba Arquivos
+roms = "/mnt/sdd1/Roms"
+covers = "/mnt/sdd1/Covers"          # capa = nome da ROM sem extensão
+data_dir = "data"                    # banco SQLite e saves
+frontend_dist = "web/dist"
+
+[tools]
+yt_dlp = ""    # vazio = yt-dlp do mesmo venv (ou do PATH)
+ffmpeg = ""    # vazio = ffmpeg do PATH
+
+[downloads]
+default_subfolder = "Downloads"
+min_free_gb = 5      # recusa downloads com menos espaço livre que isso
+concurrency = 1

@@ -1,0 +1,111 @@
+"""SQLite com sqlite3 da biblioteca padrão. Migrações por PRAGMA user_version."""
+from __future__ import annotations
+
+import sqlite3
+import threading
+from contextlib import contextmanager
+from pathlib import Path
+
+MIGRATIONS: list[str] = [
+    # 1 — perfis, posição de mídia, lixeira, downloads
+    """
+    CREATE TABLE profile (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        color TEXT NOT NULL DEFAULT '#4a7a4a',
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE media_position (
+        profile_id INTEGER NOT NULL REFERENCES profile(id) ON DELETE CASCADE,
+        path TEXT NOT NULL,
+        position REAL NOT NULL,
+        duration REAL,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (profile_id, path)
+    );
+    CREATE TABLE trash_item (
+        id INTEGER PRIMARY KEY,
+        original_path TEXT NOT NULL,
+        trash_name TEXT NOT NULL UNIQUE,
+        is_dir INTEGER NOT NULL,
+        size INTEGER NOT NULL DEFAULT 0,
+        deleted_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE download_job (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        profile_id INTEGER REFERENCES profile(id) ON DELETE SET NULL,
+        url TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('video', 'audio')),
+        max_height INTEGER,
+        subtitles INTEGER NOT NULL DEFAULT 0,
+        playlist INTEGER NOT NULL DEFAULT 0,
+        subfolder TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'queued'
+            CHECK (status IN ('queued', 'running', 'done', 'error', 'cancelled')),
+        title TEXT,
+        progress REAL NOT NULL DEFAULT 0,
+        speed TEXT,
+        eta TEXT,
+        files TEXT NOT NULL DEFAULT '[]',
+        error TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX download_job_status ON download_job(status);
+    """,
+]
+
+
+class Database:
+    def __init__(self, path: Path):
+        self.path = path
+        self._local = threading.local()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with self.connect() as conn:
+            self._migrate(conn)
+
+    def _new_conn(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.path, timeout=30, isolation_level=None)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("PRAGMA busy_timeout=30000")
+        return conn
+
+    @contextmanager
+    def connect(self):
+        conn = getattr(self._local, "conn", None)
+        if conn is None:
+            conn = self._local.conn = self._new_conn()
+        yield conn
+
+    @contextmanager
+    def tx(self):
+        with self.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                yield conn
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+            conn.execute("COMMIT")
+
+    def _migrate(self, conn: sqlite3.Connection) -> None:
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        for i, sql in enumerate(MIGRATIONS[version:], start=version + 1):
+            conn.executescript(f"BEGIN; {sql}; PRAGMA user_version={i}; COMMIT;")
+
+    def all(self, sql: str, *args) -> list[dict]:
+        with self.connect() as conn:
+            return [dict(r) for r in conn.execute(sql, args).fetchall()]
+
+    def one(self, sql: str, *args) -> dict | None:
+        with self.connect() as conn:
+            row = conn.execute(sql, args).fetchone()
+            return dict(row) if row else None
+
+    def run(self, sql: str, *args) -> int:
+        """Executa e devolve lastrowid (INSERT) ou rowcount."""
+        with self.connect() as conn:
+            cur = conn.execute(sql, args)
+            return cur.lastrowid if sql.lstrip().upper().startswith("INSERT") else cur.rowcount

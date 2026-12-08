@@ -1,0 +1,71 @@
+# Portal v2 — Investigação (código atual, Nyx e saves)
+
+Data: 2026-12-08. Tudo abaixo foi verificado em modo só leitura, exceto os passos 1 e 2 da migração (ver §6).
+Base complementar: `investigation_portal_revisao.md` (revisão de 2026-11-12 do código Django).
+
+## 1. Nyx — produção atual
+
+| Item | Valor verificado |
+|---|---|
+| Código em produção | `/home/aya/Portal` @ `059e97b` (= `origin/main` = branch `legacy`). Não rastreados: `backend/db.sqlite3.bak-capas`, `backend/package*.json` |
+| Serviços | **Dois** serviços de sistema: `frieren.service` (gunicorn `portal.wsgi:application`, `0.0.0.0:8000`, 3 workers) e **`frieren-huey.service`** (`manage.py run_huey`). Ambos `User=aya`, `WorkingDirectory=/home/aya/Portal/backend`, `EnvironmentFile=/etc/environment.d/willian.conf` (sem permissão de leitura para `aya`, conteúdo não inspecionado) |
+| venv | `/home/aya/Portal/.venv` (Python 3.14.4). Também existe `backend/venv` sem uso pelos serviços |
+| sudo | Exige senha (não dá para automatizar). **Linger=yes** para `aya` e já há ~25 serviços de usuário (`~/.config/systemd/user`) → v2 pode rodar como serviço de usuário sem sudo |
+| Portas em uso | 22, 111, 2049, 3306(lo), 5050, 8000, 8001, 8010, 8011(lo), 8050, 8080, 8090, 8091, 8100, 8120, 8200, 8500, 8765, 9090, 32400… → **8070 livre** (proposta para a v2) |
+| Disco `/mnt/sdd1` | 932G, **99% usado, 18G livres**. Downloads grandes podem lotar o disco → a v2 recusa novos downloads abaixo de um mínimo configurável |
+| `/mnt/sdd1/Portal` | **Não existe.** Será criada na instalação da v2 |
+| `/mnt/sdd1/Roms` / `Covers` | 1,7G / 572M |
+| ffmpeg | `/usr/bin/ffmpeg` 8.0.1 |
+| Node | não instalado na Nyx → o build do frontend é feito na Atena e copiado |
+
+### yt-dlp na Nyx
+- `/home/aya/Portal/.venv/bin/yt-dlp` **2026.08.19** (pip), já avisa "older than 90 days".
+- Runtime JavaScript: **deno 2.9.6** em `/usr/local/bin/deno`; `yt-dlp -v` mostra `JS runtimes: deno-2.9.6` e `JS Challenge Providers: deno`. Ou seja, o requisito do YouTube está atendido, desde que `/usr/local/bin` esteja no `PATH` do serviço (está no PATH padrão do systemd).
+- Downloads atuais vão para `/home/aya/downloads` (1,3G), não para a pasta dos Arquivos.
+
+## 2. Banco de produção (lido com `mode=ro`)
+
+- Usuários: `admin` (id 1), `will` (id 2). Ambos staff.
+- ROMs: 1202 (snes 228, megadrive 973, gb 1; nes/gbc/gba 0). Favoritos: 0. Jogadas (play_count>0): 40.
+- Cores: snes→`snes9x`, megadrive→`segaMD`, gb/gbc→`gambatte`, gba→`mgba`, nes→`nes`.
+- Downloads: 7 registros (5 done, 2 error com a mensagem genérica "yt-dlp saiu com código 1" — o erro real nunca foi guardado).
+
+### Save states
+- **53 save states, todos do usuário `will` (id 2)**, 17 ROMs (SNES e Mega Drive). Nenhum do `admin`.
+- Layout real no disco: **`media/savestates/<rom_id>/slot_N/{state.bin,screenshot.png}`** — *sem* o nível `<user>`. O commit `059e97b` passou a gravar em `<user_id>/<rom>/…` apenas para saves novos; nenhum save foi gravado depois do deploy, então todos continuam no layout antigo. O caminho absoluto fica em `rom_library_savestate.state_path`.
+- Mapeamento para a v2: `state_path` → arquivo; `rom.file_path` (caminho absoluto da ROM em `/mnt/sdd1/Roms/...`) → ROM na v2 (casamento pelo caminho relativo à pasta de ROMs); `user_id 2` → perfil "will".
+- Formato do estado: bytes de `EJS_emulator.gameManager.getState()` do EmulatorJS 4.2.3 (via CDN). A v2 usa a mesma versão (§4), então os estados não precisam de conversão. Teste de carregamento real fica no checklist da fase Jogos.
+
+## 3. Saves internos (SRAM) — achado importante
+
+Código atual (`RetroPlayerPage.jsx`): a ROM é baixada para um `Blob` e passada como `EJS_gameUrl = blob:...`; **`EJS_gameName` não é definido**. Lendo o fonte do EmulatorJS 4.2.3 (`data/src/emulator.js` e `GameManager.js`, tag `v4.2.3`):
+
+1. `getBaseFileName(true)`: com URL `blob:` e sem `gameName`, devolve `"game"` → a ROM é gravada no FS virtual como `/game`.
+2. RetroArch usa `savefile_directory = "/data/saves"` e o nome do conteúdo → **a SRAM de qualquer jogo vai para `/data/saves/game.srm`**.
+3. `/data/saves` é montado com **IDBFS** (`autoPersist: true`): fica no IndexedDB do navegador, banco **`/data/saves`**, store `FILE_DATA`, chave `/data/saves/game.srm`.
+4. `saveInBrowserSupported()` retorna `false` nesse cenário, mas isso só afeta os *states* do menu do EJS, não a SRAM.
+
+Consequências:
+- **Todos os jogos compartilham um único arquivo de SRAM por navegador e por origem** (`http://192.168.0.223:8000`). Ao abrir outro jogo com SRAM, o core lê o `game.srm` do jogo anterior; ao salvar, sobrescreve. Saves internos de jogos diferentes já se destruíram mutuamente; em cada navegador sobrevive no máximo o do último jogo que gravou SRAM.
+- Os dados estão presos à origem: a v2 em outra porta **não consegue ler** esse IndexedDB.
+- Não há como saber pelo arquivo de qual jogo ele é (o tamanho ajuda: SNES 2/8/32 KB, Mega Drive 8/16/64 KB etc.), então quem exporta precisa dizer qual foi o último jogo salvo.
+
+Proposta de exportação (aguarda decisão — ver PROGRESSO.md):
+- **A. Página de exportação na origem antiga**: um HTML estático colocado em `frontend/dist/` da produção (não altera código Django, mas é uma mudança na pasta do antigo) que lê `/data/saves` do IndexedDB, mostra tamanho/data e envia para a v2 (`POST http://192.168.0.223:8070/api/sram/import`, com CORS liberado só para a origem antiga) ou baixa o `.srm`.
+- **B. Trecho para o console/favorito** (sem tocar no antigo): o usuário abre `http://192.168.0.223:8000`, cola o script no console (ou usa um favorito), escolhe a ROM e o arquivo é enviado. Inviável no celular.
+- Precisa ser feito **em cada navegador/aparelho** onde se jogou.
+
+Na v2: `EJS_gameName` = id estável da ROM e a SRAM é guardada no servidor por perfil e por ROM (enviada ao sair/pausar e periodicamente; injetada em `/data/saves/<nome>.srm` antes de iniciar o core).
+
+## 4. EmulatorJS
+- Estável mais recente: **4.2.3** (jul/2025; `cdn.emulatorjs.org/stable/data/version.json` → `4.2.3`). Só existe `4.3.0-pre` (mai/2026), que avisa que cores e leitura de states mudaram.
+- Decisão: **manter 4.2.3**, hospedado localmente. Asset oficial: `4.2.3.7z` (~290 MB com todos os cores); a v2 instala só `loader.js`, `emulator.min.*`, `compression/`, `localization/` e os cores das plataformas usadas (snes9x, genesis_plus_gx, gambatte, mgba, fceumm), versões wasm e legacy.
+
+## 5. Ideias do código atual que valem ser mantidas / bugs a não repetir
+- Manter: capa local por nome da ROM sem extensão; proteção do `revalidate` (não apagar biblioteca com disco desmontado); save states por usuário; leitura progressiva da ROM.
+- Downloads (bugs a evitar): erro real descartado ("saiu com código 1"); `has already been downloaded` não é parseado → `file_path` vazio; formato reserva `best[ext=mp4]/best` ignora o limite de altura; cancelamento só checado a cada linha de saída (processo pode ficar sem output por muito tempo); `--no-playlist` fixo.
+- Save state por `postMessage` com `Array.from` (8× memória) e `targetOrigin '*'` → na v2 o emulador roda numa página própria do mesmo servidor e envia o `Uint8Array` direto por `fetch`.
+
+## 6. Passos de migração executados
+1. `/home/aya/Portal` copiado para `/home/aya/Portal_Frieren_legacy` (1,6G) com `cp -a`; o banco foi substituído por um `sqlite3 .backup` consistente (integrity ok, 53 states, 1202 ROMs). `media/` idêntico (`diff -rq`).
+2. Branch `legacy` criada no GitHub apontando para `059e97b` (o mesmo commit em produção).
