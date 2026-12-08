@@ -1,6 +1,6 @@
 # PROGRESSO — Portal Frieren v2
 
-Atualizado: 2026-12-08 (sessão 1: fases 1, 2 e 3, troca para a 8000; sessão 2: fase 4 publicada, aguardando o teste no celular). Leia isto primeiro; os detalhes da produção e dos saves estão em `investigation_portal_v2.md`.
+Atualizado: 2026-12-08 (sessão 1: fases 1, 2 e 3, troca para a 8000; sessão 2: fase 4, aprovada no celular). Leia isto primeiro; os detalhes da produção e dos saves estão em `investigation_portal_v2.md`.
 
 ## Estado
 
@@ -14,7 +14,7 @@ Atualizado: 2026-12-08 (sessão 1: fases 1, 2 e 3, troca para a 8000; sessão 2:
 | **Fase 1: Arquivos + Downloads** | ✅ aprovada pelo Willian no celular (2026-12-08) |
 | **Fase 2: Jogos + saves** | ✅ aprovada pelo Willian no celular (2026-12-08) |
 | **Fase 3: converter imagem** | ✅ aprovada pelo Willian no celular (2026-12-08) |
-| **Fase 4: Início, Clima, Notícias, Rádio + visual novo** | 🟡 publicada na Nyx (2026-12-08), **aguardando o teste do Willian no celular** (§10 da `ESPEC_FASE4_DASHBOARD.md`) |
+| **Fase 4: Início, Clima, Notícias, Rádio + visual novo** | ✅ aprovada pelo Willian no celular (2026-12-08) |
 
 Acesso: **http://192.168.0.223:8000** (abre no Início). Perfis sem senha, criados no primeiro acesso. Testes: 65 pytest (`cd app && uv run pytest -q`).
 
@@ -53,11 +53,11 @@ Acesso: **http://192.168.0.223:8000** (abre no Início). Perfis sem senha, criad
 - **YouTube: nenhuma requisição real** daqui em diante (houve antibot). Testes de download só com respostas simuladas; o Willian testa o YouTube depois.
 
 ## Próximo passo
-Teste do Willian no celular (critério de aceite da fase 4, `ESPEC_FASE4_DASHBOARD.md` §10). Não há fase 5 especificada; ideias que ficaram fora estão na §12 da especificação.
+Fases 1–4 aprovadas. Não há fase 5 especificada; ideias que ficaram fora estão na §12 da `ESPEC_FASE4_DASHBOARD.md`.
 
 ## Pendências
 1. Perfis: não há "apagar perfil" na v1 (de propósito, para não perder saves). Avisar se quiser.
-2. **Catálogo de rádios fora do ar na validação**: o radio-browser hoje tem um servidor só (`de1`), e ele respondeu HTTP 503 ao único pedido de validação. Ao abrir a aba Rádio, o portal tenta de novo. O formato da resposta real ainda não foi conferido; se a busca falhar no teste do celular, olhar `journalctl --user -u portal-v2 | grep rádio`.
+2. Catálogo de rádios: o radio-browser tem um servidor só (`de1`) e deu HTTP 503 na validação; no teste do Willian no celular respondeu (nenhum erro no log). Se cair de novo, as favoritas continuam tocando; ver `journalctl --user -u portal-v2 | grep rádio`.
 3. Backup do banco de antes da fase 4: `~/Portal_v2/data/portal.sqlite3.antes-fase4` (pode ser apagado depois do aceite).
 
 ## O que a fase 4 tem (Início, Clima, Notícias, Rádio)

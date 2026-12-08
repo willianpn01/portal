@@ -1,6 +1,6 @@
 # Fase 4 — Início (dashboard), Clima, Notícias e Rádio
 
-Especificação, 2026-12-08. **Status: implementada e publicada na Nyx em 2026-12-08 (4a→4d de uma vez); aguardando o teste do Willian no celular.** Decisões na §11; o que mudou em relação a este texto está na §13.
+Especificação, 2026-12-08. **Status: implementada e publicada na Nyx em 2026-12-08 (4a→4d de uma vez); aprovada pelo Willian no celular no mesmo dia.** Decisões na §11; o que mudou em relação a este texto está na §13.
 Origem: o pedido inicial da reescrita deixou para depois da v1 “Dashboard, Clima, Notícias, Rádio”. As fases 1–3 estão aprovadas e a v2 está em produção na porta 8000.
 
 As decisões que dependem do Willian estão na **§11**. O resto segue as regras do `CLAUDE.md`: mesmo processo, SQLite, sem dependência nova sem perguntar, celular primeiro, nada é apagado.
