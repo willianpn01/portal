@@ -52,7 +52,7 @@ Acesso: http://192.168.0.223:8070 (no primeiro acesso, criar o perfil — use **
 - **YouTube: nenhuma requisição real** daqui em diante (houve antibot). Testes de download só com respostas simuladas; o Willian testa o YouTube depois.
 
 ## Pendências
-2. Perfis: não há "apagar perfil" na v1 (de propósito, para não perder saves). Avisar se quiser.
+1. Perfis: não há "apagar perfil" na v1 (de propósito, para não perder saves). Avisar se quiser.
 
 ## Troca para a porta 8000
 Pedida e **feita** em 2026-12-08 (v2 em `http://192.168.0.223:8000`). O sudo da Nyx pede senha, então a parte do sistema é o Willian quem roda.
